@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { skillRepo } from "@/lib/db";
 import type { RoleTrack, Skill, SkillCategory, SkillStatus } from "@/lib/types";
 import { useTracks } from "@/lib/tracks";
+import { ScrollFade } from "@/components/ui/ScrollFade";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 
 const CATEGORIES: SkillCategory[] = [
   "engineering",
@@ -76,12 +78,6 @@ const SECTIONS: {
     dot: "bg-info",
   },
 ];
-
-const STATUS_LABEL: Record<SkillStatus, string> = {
-  have: "Current",
-  developing: "Developing",
-  target: "Target",
-};
 
 const NOTE_PLACEHOLDER: Record<SkillStatus, string> = {
   have: "evidence — where you've used it…",
@@ -179,29 +175,83 @@ const STARTER_SKILLS: {
 
 const categoryOrder = (c: SkillCategory) => CATEGORIES.indexOf(c);
 
+/** Category names short enough for chips and pickers on a phone. */
+const CATEGORY_SHORT: Record<SkillCategory, string> = {
+  engineering: "Engineering",
+  software: "Software",
+  fabrication: "Workshop",
+  interpersonal: "People",
+  other: "Other",
+};
+
+/** A word for each proficiency step, so the level says something. */
+const LEVEL_WORD = ["Not started", "Beginner", "Basic", "Capable", "Confident", "Expert"];
+
+/** The three stages as the user says them, in the order they're chosen. */
+const STAGE_CHOICES: { status: SkillStatus; label: string }[] = [
+  { status: "target", label: "Want it" },
+  { status: "developing", label: "Building it" },
+  { status: "have", label: "Have it" },
+];
+
+const LIST_LABEL: Record<SkillStatus, string> = {
+  have: "Current",
+  developing: "Developing",
+  target: "Targets",
+};
+
+const NOTE_LABEL: Record<SkillStatus, string> = {
+  have: "Evidence",
+  developing: "Progress",
+  target: "Why it matters and the plan",
+};
+
+/** Matches Tailwind's `lg` breakpoint, where the editor becomes a side panel. */
+const WIDE_QUERY = "(min-width: 1024px)";
+function useIsWide(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(WIDE_QUERY);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => true,
+  );
+}
+
+/**
+ * Skills, native-list style (§7.40 — owner picked mockup "A" and its
+ * clickable prototype, 2026-12-02).
+ *
+ * A big title with a one-line summary, search, one row of category chips,
+ * then three grouped lists (Current, Developing, Targets) of plain rows:
+ * category tag, name, five level dots (or "Planned"). Tapping a row opens
+ * the skill: a bottom sheet on phones, a side panel on desktop. There you
+ * rename it, pick its stage (Want it / Building it / Have it), set the level,
+ * write the evidence or plan, take the next step, or delete it (with Undo).
+ * Same data as ever; nothing about storage changed.
+ */
 export default function SkillsPage() {
   const { tracks, ready: tracksReady } = useTracks();
   const skills = useLiveQuery(() => skillRepo.list(), []);
+  const isWide = useIsWide();
+  const [q, setQ] = useState("");
   const [filter, setFilter] = useState<SkillCategory | "all">("all");
-  const [draft, setDraft] = useState("");
-  const [draftCategory, setDraftCategory] =
-    useState<SkillCategory>("engineering");
-  const [draftStatus, setDraftStatus] = useState<SkillStatus>("have");
-  const [openIds, setOpenIds] = useState<Set<number>>(new Set());
+  /** The skill being edited, or "new" for the add form. */
+  const [selected, setSelected] = useState<number | "new" | null>(null);
+  /** Phones: whether the sheet is up. Kept apart from `selected` so the
+   *  content stays put while the sheet slides away. */
+  const [sheetOpen, setSheetOpen] = useState(false);
 
-  const toggle = (id: number) =>
-    setOpenIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-
+  const query = q.trim().toLowerCase();
   const grouped = useMemo(() => {
-    const byStatus = new Map<SkillStatus, Skill[]>(
-      SECTIONS.map((s) => [s.status, []]),
-    );
-    for (const s of skills ?? []) byStatus.get(s.status)?.push(s);
+    const byStatus = new Map<SkillStatus, Skill[]>(SECTIONS.map((s) => [s.status, []]));
+    for (const s of skills ?? []) {
+      if (filter !== "all" && s.category !== filter) continue;
+      if (query && !s.name.toLowerCase().includes(query)) continue;
+      byStatus.get(s.status)?.push(s);
+    }
     for (const list of byStatus.values())
       list.sort(
         (a, b) =>
@@ -209,37 +259,16 @@ export default function SkillsPage() {
           a.name.localeCompare(b.name),
       );
     return byStatus;
-  }, [skills]);
-
-  const countByCategory = useMemo(() => {
-    const counts = new Map<SkillCategory, number>(
-      CATEGORIES.map((c) => [c, 0]),
-    );
-    for (const s of skills ?? [])
-      counts.set(s.category, (counts.get(s.category) ?? 0) + 1);
-    return counts;
-  }, [skills]);
-
-  const addSkill = async () => {
-    const name = draft.trim();
-    if (!name) return;
-    await skillRepo.add({
-      name,
-      category: draftCategory,
-      status: draftStatus,
-      level: DEFAULT_LEVEL[draftStatus],
-    });
-    setDraft("");
-  };
+  }, [skills, filter, query]);
 
   const total = skills?.length ?? 0;
+  const countOf = (status: SkillStatus) => (skills ?? []).filter((s) => s.status === status).length;
+  const categoriesInUse = CATEGORIES.filter((c) => (skills ?? []).some((s) => s.category === c));
 
   /** Only the examples that match the tracks this person actually works in. */
   const starterForTracks = useMemo(
     () =>
-      STARTER_SKILLS.filter((s) =>
-        s.tracks.some((t) => tracks.includes(t)),
-      ).map((s) => ({
+      STARTER_SKILLS.filter((s) => s.tracks.some((t) => tracks.includes(t))).map((s) => ({
         name: s.name,
         category: s.category,
         status: s.status,
@@ -249,130 +278,176 @@ export default function SkillsPage() {
     [tracks],
   );
 
+  const open = (id: number | "new") => {
+    setSelected(id);
+    if (!isWide) setSheetOpen(true);
+  };
+
+  // Desktop always shows something in the panel: the pick, else the first skill.
+  const firstId = SECTIONS.map((s) => grouped.get(s.status)?.[0]?.id).find((id) => id !== undefined);
+  const panelId = selected === "new" ? "new" : (skills ?? []).some((s) => s.id === selected) ? selected : firstId ?? null;
+  const editing = typeof panelId === "number" ? (skills ?? []).find((s) => s.id === panelId) : undefined;
+
+  const editor =
+    panelId === "new" ? (
+      <AddSkillForm
+        key="new"
+        onCancel={() => (isWide ? setSelected(null) : setSheetOpen(false))}
+        onAdded={(id) => setSelected(id)}
+      />
+    ) : editing ? (
+      <SkillEditor
+        key={editing.id}
+        skill={editing}
+        onDeleted={() => {
+          setSelected(null);
+          setSheetOpen(false);
+        }}
+      />
+    ) : null;
+
   return (
-    <div className="mx-auto max-w-4xl p-5">
-      {/* ── Add bar ─────────────────────────────────────────────────── */}
-      <div className="flex gap-2 max-sm:flex-col">
-        <select
-          value={draftCategory}
-          onChange={(e) => setDraftCategory(e.target.value as SkillCategory)}
-          className="w-44 cursor-pointer rounded-sm border border-edge bg-panel px-3 py-2 text-xs outline-none focus:border-accent-dim max-sm:w-full"
-        >
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_META[c].label}
-            </option>
-          ))}
-        </select>
-        <select
-          value={draftStatus}
-          onChange={(e) => setDraftStatus(e.target.value as SkillStatus)}
-          className="w-32 cursor-pointer rounded-sm border border-edge bg-panel px-3 py-2 text-xs outline-none focus:border-accent-dim max-sm:w-full"
-        >
-          {SECTIONS.map((s) => (
-            <option key={s.status} value={s.status}>
-              {STATUS_LABEL[s.status]}
-            </option>
-          ))}
-        </select>
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && addSkill()}
-          placeholder="Add a skill — current, or one you want to build…"
-          className="flex-1 rounded-sm border border-edge bg-panel px-3 py-2 text-sm outline-none placeholder:text-ink-faint focus:border-accent-dim"
-        />
-        <button
-          onClick={addSkill}
-          disabled={!draft.trim()}
-          className="rounded-sm bg-accent-dim px-4 py-2 text-xs font-semibold text-accent-strong transition-colors hover:bg-accent hover:text-bg disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Add
-        </button>
-      </div>
-
-      {/* ── Category filter chips ───────────────────────────────────── */}
-      <div className="mt-4 flex flex-wrap items-center gap-1.5">
-        <FilterChip
-          label={`All · ${total}`}
-          active={filter === "all"}
-          onClick={() => setFilter("all")}
-        />
-        {CATEGORIES.map((c) => (
-          <FilterChip
-            key={c}
-            label={`${CATEGORY_META[c].label} · ${countByCategory.get(c) ?? 0}`}
-            dot={CATEGORY_META[c].dot}
-            active={filter === c}
-            onClick={() => setFilter((f) => (f === c ? "all" : c))}
-          />
-        ))}
-      </div>
-
-      {/* ── Pipeline sections ───────────────────────────────────────── */}
-      {total === 0 ? (
-        <div className="mt-10 text-center">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-ink-faint">
-            No skills logged yet
+    <div className="mx-auto max-w-6xl p-5 lg:px-8">
+      {/* ── Title ─────────────────────────────────────────────────── */}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 data-page-title className="text-[28px] leading-tight font-bold tracking-[-0.02em]">
+            Skills
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            {total > 0
+              ? `${countOf("have")} current · ${countOf("developing")} developing · ${countOf("target")} ${countOf("target") === 1 ? "target" : "targets"}`
+              : "What you can do, and what you're building next"}
           </p>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">
-            Map what you can do today and the skills you&apos;re aiming for
-            next — then watch targets move through the pipeline.
-          </p>
-          {/* Held back until the track preference has loaded, so the count
-              never briefly shows the unfiltered total. */}
+        </div>
+        {total > 0 && (
           <button
-            onClick={() => skillRepo.bulkAdd(starterForTracks)}
-            disabled={!tracksReady}
-            className="mt-4 rounded-sm bg-accent-dim px-4 py-2 text-xs font-semibold text-accent-strong transition-colors hover:bg-accent hover:text-bg disabled:opacity-50"
+            onClick={() => open("new")}
+            aria-label="Add a skill"
+            className="flex shrink-0 items-center gap-1.5 rounded-full bg-accent-dim px-3.5 py-2 text-sm font-semibold text-accent-strong transition-colors hover:bg-accent hover:text-bg max-lg:size-11 max-lg:justify-center max-lg:p-0"
           >
-            {tracksReady
-              ? `Load ${starterForTracks.length} example skills`
-              : "Loading examples…"}
+            <svg viewBox="0 0 24 24" aria-hidden className="size-5 fill-none stroke-current" strokeWidth={2.25} strokeLinecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span className="max-lg:hidden">Add skill</span>
           </button>
-          <p className="mx-auto mt-2 max-w-sm text-[11px] text-ink-faint">
-            (Examples for your tracks — edit or delete anything.)
-          </p>
+        )}
+      </div>
+
+      {skills === undefined ? (
+        <div aria-hidden className="mt-5 space-y-3">
+          <div className="h-10 animate-pulse-soft rounded-xl bg-panel" />
+          <div className="h-64 animate-pulse-soft rounded-xl border border-edge bg-panel lg:w-[26rem]" />
         </div>
+      ) : total === 0 ? (
+        <EmptyState
+          onAdd={() => open("new")}
+          onLoad={() => skillRepo.bulkAdd(starterForTracks)}
+          exampleCount={starterForTracks.length}
+          ready={tracksReady}
+        />
       ) : (
-        <div className="mt-6 space-y-6">
-          {SECTIONS.map((section) => {
-            const list = (grouped.get(section.status) ?? []).filter(
-              (s) => filter === "all" || s.category === filter,
-            );
-            return (
-              <section key={section.status}>
-                <div className="mb-2 flex items-baseline gap-2">
-                  <span
-                    className={`size-1.5 self-center rounded-full ${section.dot}`}
-                  />
-                  <h2 className="text-sm font-semibold">{section.label}</h2>
-                  <span className="font-mono text-[10px] text-ink-faint">
-                    {list.length} · {section.hint}
-                  </span>
-                </div>
-                <div className="divide-y divide-edge overflow-hidden rounded-md border border-edge bg-surface">
-                  {list.length === 0 ? (
-                    <p className="px-4 py-5 text-center text-xs text-ink-faint">
-                      {section.status === "target"
-                        ? "No targets yet — what's the next skill you want?"
-                        : "Nothing here yet."}
-                    </p>
-                  ) : (
-                    list.map((s) => (
-                      <SkillRow
-                        key={s.id}
-                        skill={s}
-                        open={openIds.has(s.id!)}
-                        onToggle={() => toggle(s.id!)}
-                      />
-                    ))
-                  )}
-                </div>
-              </section>
-            );
-          })}
+        <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+          <div>
+            {/* ── Search + categories ───────────────────────────── */}
+            <label className="flex items-center gap-2 rounded-xl bg-raised px-3 text-ink-faint focus-within:ring-1 focus-within:ring-accent-dim">
+              <svg viewBox="0 0 24 24" aria-hidden className="size-4 shrink-0 fill-none stroke-current" strokeWidth={2} strokeLinecap="round">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="M20 20l-4.2-4.2" />
+              </svg>
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search skills"
+                aria-label="Search skills"
+                type="search"
+                className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-ink outline-none placeholder:text-ink-faint"
+              />
+            </label>
+            {categoriesInUse.length > 1 && (
+              <ScrollFade className="mt-3 flex gap-1.5">
+                {(["all", ...categoriesInUse] as const).map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => setFilter(c)}
+                    className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors ${
+                      filter === c
+                        ? "border-accent bg-accent font-medium text-bg"
+                        : "border-edge bg-surface text-ink-muted hover:border-edge-strong hover:text-ink"
+                    }`}
+                  >
+                    {c === "all" ? "All" : CATEGORY_SHORT[c]}
+                  </button>
+                ))}
+              </ScrollFade>
+            )}
+
+            {/* ── The three lists ───────────────────────────────── */}
+            {SECTIONS.map((section) => {
+              const list = grouped.get(section.status) ?? [];
+              return (
+                <section key={section.status} aria-label={LIST_LABEL[section.status]} className="mt-5">
+                  <div className="flex items-baseline justify-between px-1 pb-1.5 text-xs tracking-wide text-ink-faint uppercase">
+                    <span>{LIST_LABEL[section.status]}</span>
+                    <span className="font-mono">{list.length}</span>
+                  </div>
+                  <div className="overflow-hidden rounded-xl border border-edge bg-surface">
+                    {list.length === 0 ? (
+                      <p className="px-4 py-4 text-center text-sm text-ink-faint">
+                        {query
+                          ? "No matches"
+                          : section.status === "target"
+                            ? "Nothing planned yet. Tap + to add a skill you want."
+                            : section.status === "developing"
+                              ? "Nothing in progress."
+                              : "Nothing here yet."}
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-edge">
+                        {list.map((s) => (
+                          <li key={s.id}>
+                            <SkillRow
+                              skill={s}
+                              selected={isWide && panelId === s.id}
+                              onOpen={() => open(s.id)}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+
+          {/* ── Desktop: the editor beside the list ─────────────── */}
+          {isWide && editor && (
+            <div className="sticky top-5 rounded-2xl border border-edge bg-panel p-6">{editor}</div>
+          )}
         </div>
+      )}
+
+      {/* ── Phones: the editor in a sheet ───────────────────────── */}
+      {!isWide && (
+        <BottomSheet
+          open={sheetOpen && Boolean(editor)}
+          onClose={() => setSheetOpen(false)}
+          label={selected === "new" ? "Add a skill" : "Skill"}
+          hideFrom="lg:hidden"
+          header={
+            <div className="flex items-center justify-end">
+              <button
+                onClick={() => setSheetOpen(false)}
+                className="text-[15px] font-semibold text-accent"
+              >
+                Done
+              </button>
+            </div>
+          }
+        >
+          <div className="px-5 pb-2">{editor}</div>
+        </BottomSheet>
       )}
     </div>
   );
@@ -380,212 +455,336 @@ export default function SkillsPage() {
 
 /* ── Pieces ─────────────────────────────────────────────────────────── */
 
-function FilterChip({
-  label,
-  dot,
-  active,
-  onClick,
+function CategoryTag({ category }: { category: SkillCategory }) {
+  const meta = CATEGORY_META[category];
+  return (
+    <span
+      title={meta.label}
+      className={`shrink-0 rounded-md bg-raised px-1.5 py-0.5 font-mono text-[11px] font-semibold ${meta.text}`}
+    >
+      {meta.code}
+    </span>
+  );
+}
+
+function Dots({ level }: { level: number }) {
+  return (
+    <span className="flex shrink-0 gap-1" aria-label={`${LEVEL_WORD[level]}, ${level} of 5`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <span key={n} className={`size-[7px] rounded-full ${n <= level ? "bg-accent" : "bg-edge-strong"}`} />
+      ))}
+    </span>
+  );
+}
+
+function SkillRow({
+  skill,
+  selected,
+  onOpen,
 }: {
-  label: string;
-  dot?: string;
-  active: boolean;
-  onClick: () => void;
+  skill: Skill;
+  selected: boolean;
+  onOpen: () => void;
 }) {
   return (
     <button
-      onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
-        active
-          ? "border-accent-dim bg-raised text-accent-strong"
-          : "border-transparent text-ink-faint hover:bg-panel hover:text-ink-muted"
+      onClick={onOpen}
+      aria-current={selected ? "true" : undefined}
+      className={`flex w-full items-center gap-2.5 px-3.5 py-3 text-left transition-colors ${
+        selected ? "bg-accent-dim" : "hover:bg-raised active:bg-raised"
       }`}
     >
-      {dot && <span className={`size-1.5 rounded-full ${dot}`} />}
-      {label}
+      <CategoryTag category={skill.category} />
+      <span className="min-w-0 flex-1 truncate text-[15px]">{skill.name}</span>
+      {skill.status === "target" ? (
+        <span className="shrink-0 text-xs text-info">Planned</span>
+      ) : (
+        <Dots level={skill.level} />
+      )}
+      <svg viewBox="0 0 24 24" aria-hidden className="size-4 shrink-0 fill-none stroke-ink-faint" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
     </button>
   );
 }
 
-const NOTE_LABEL: Record<SkillStatus, string> = {
-  have: "Evidence",
-  developing: "Progress",
-  target: "Why it matters & the plan",
-};
-
-/**
- * One skill — Excel-style: name is inline-editable, proficiency is set by
- * clicking the dots, and the evidence/plan note expands via a dropdown
- * (same chevron + grid-rows pattern as the tracker's responsibilities panel
- * and the interview question bank). The pipeline action moves the skill
- * target → developing → have.
- */
-function SkillRow({
-  skill,
-  open,
-  onToggle,
-}: {
-  skill: Skill;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const meta = CATEGORY_META[skill.category];
-  const hasNote = !!skill.note?.trim();
-
-  const saveName = (value: string) => {
-    const name = value.trim();
-    if (name && name !== skill.name) void skillRepo.update(skill.id, { name });
-  };
-
-  const saveNote = (value: string) => {
-    const note = value.trim();
-    if (note !== (skill.note ?? ""))
-      void skillRepo.update(skill.id, { note: note || undefined });
-  };
-
+/** Three-way switch: Want it / Building it / Have it. */
+function StagePicker({ value, onChange }: { value: SkillStatus; onChange: (s: SkillStatus) => void }) {
   return (
-    <div className={`transition-colors duration-300 ${open ? "bg-panel" : ""}`}>
-      <div className="group flex items-center gap-3 py-1 pr-4 max-sm:flex-wrap">
+    <div role="radiogroup" aria-label="Stage" className="grid grid-cols-3 gap-1 rounded-xl bg-raised p-1">
+      {STAGE_CHOICES.map((c) => (
         <button
-          onClick={onToggle}
-          title={NOTE_LABEL[skill.status]}
-          className="flex items-center px-3 py-1.5 text-ink-faint transition-colors hover:text-accent"
+          key={c.status}
+          role="radio"
+          aria-checked={value === c.status}
+          onClick={() => onChange(c.status)}
+          className={`rounded-lg py-2 text-sm transition-colors ${
+            value === c.status
+              ? "bg-surface font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+              : "text-ink-muted hover:text-ink"
+          }`}
         >
-          <svg
-            viewBox="0 0 16 16"
-            className={`size-3 shrink-0 fill-none stroke-2 transition-transform duration-300 ${
-              open
-                ? "rotate-90 stroke-accent"
-                : hasNote
-                  ? "stroke-accent/70"
-                  : "stroke-current"
-            }`}
-          >
-            <path
-              d="M6 4l4 4-4 4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          {c.label}
         </button>
-
-        <span
-          title={meta.label}
-          className={`w-8 shrink-0 font-mono text-[10px] font-semibold ${meta.text}`}
-        >
-          {meta.code}
-        </span>
-
-        <input
-          defaultValue={skill.name}
-          onBlur={(e) => saveName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          className="w-44 shrink-0 bg-transparent text-sm font-medium text-ink outline-none placeholder:text-ink-faint focus:text-accent-strong max-sm:w-full"
-        />
-
-        {skill.status !== "target" ? (
-          <LevelDots
-            level={skill.level}
-            onSet={(level) => void skillRepo.update(skill.id, { level })}
-          />
-        ) : (
-          <span className="w-[72px] shrink-0 font-mono text-[10px] uppercase tracking-widest text-info">
-            planned
-          </span>
-        )}
-
-        <button
-          onClick={onToggle}
-          className="min-w-0 flex-1 truncate text-left text-xs text-ink-faint transition-colors hover:text-ink-muted"
-        >
-          {hasNote ? skill.note : NOTE_PLACEHOLDER[skill.status]}
-        </button>
-
-        <span className="flex shrink-0 items-center gap-2 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
-          {skill.status === "target" && (
-            <button
-              onClick={() =>
-                void skillRepo.update(skill.id, {
-                  status: "developing",
-                  level: Math.max(skill.level, 1),
-                })
-              }
-              className="rounded-sm border border-edge px-2 py-0.5 font-mono text-[10px] text-warn transition-colors hover:border-warn"
-              title="Start developing this skill"
-            >
-              develop →
-            </button>
-          )}
-          {skill.status === "developing" && (
-            <button
-              onClick={() => void skillRepo.update(skill.id, { status: "have" })}
-              className="rounded-sm border border-edge px-2 py-0.5 font-mono text-[10px] text-ok transition-colors hover:border-ok"
-              title="Mark as acquired — moves to your current skill set"
-            >
-              ✓ got it
-            </button>
-          )}
-          <button
-            onClick={() => void skillRepo.removeWithUndo(skill.id)}
-            className="text-sm leading-none text-ink-faint transition-colors hover:text-danger"
-            title="Delete skill"
-          >
-            ×
-          </button>
-        </span>
-      </div>
-
-      {/* Always mounted; grid-rows 0fr→1fr gives a smooth height animation */}
-      <div
-        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-        }`}
-      >
-        <div className="overflow-hidden">
-          <div className="px-4 pb-4 pl-10">
-            <p className="mb-1.5 font-mono text-[10px] uppercase tracking-widest text-accent">
-              {NOTE_LABEL[skill.status]}
-            </p>
-            <textarea
-              key={skill.updatedAt}
-              defaultValue={skill.note ?? ""}
-              placeholder={NOTE_PLACEHOLDER[skill.status]}
-              rows={3}
-              tabIndex={open ? 0 : -1}
-              onBlur={(e) => saveNote(e.target.value)}
-              className="w-full resize-y rounded-sm border border-edge bg-surface p-3 text-xs leading-relaxed text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-accent-dim"
-            />
-            <p className="mt-1.5 font-mono text-[10px] text-ink-faint">
-              auto-saves on click-away
-            </p>
-          </div>
-        </div>
-      </div>
+      ))}
     </div>
   );
 }
 
-/** Five clickable proficiency dots (1–5). */
-function LevelDots({
-  level,
-  onSet,
+const FieldLabel = ({ children }: { children: ReactNode }) => (
+  <p className="mt-5 mb-2 text-xs tracking-wide text-ink-faint uppercase">{children}</p>
+);
+
+/**
+ * One skill, editable. Name and note save as you leave them (the note also
+ * saves while you pause typing, so closing the sheet never loses it); stage
+ * and level save on tap.
+ */
+function SkillEditor({ skill, onDeleted }: { skill: Skill; onDeleted: () => void }) {
+  const [note, setNote] = useState(skill.note ?? "");
+  const timer = useRef<number | undefined>(undefined);
+  const latest = useRef({ note, skill });
+  useEffect(() => {
+    latest.current = { note, skill };
+  }, [note, skill]);
+
+  const saveNote = (value: string, current: Skill) => {
+    const next = value.trim();
+    if (next !== (current.note ?? "").trim())
+      void skillRepo.update(current.id, { note: next || undefined });
+  };
+  // Flush on the way out (another skill picked, sheet content swapped).
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      saveNote(latest.current.note, latest.current.skill);
+    },
+    [],
+  );
+
+  const setStage = (status: SkillStatus) => {
+    if (status === skill.status) return;
+    void skillRepo.update(skill.id, {
+      status,
+      level: status === "target" ? skill.level : Math.max(skill.level, 1),
+    });
+  };
+
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        <CategoryTag category={skill.category} />
+        <select
+          value={skill.category}
+          onChange={(e) => void skillRepo.update(skill.id, { category: e.target.value as SkillCategory })}
+          aria-label="Category"
+          className="cursor-pointer rounded-md bg-transparent text-sm text-ink-muted outline-none hover:text-ink"
+        >
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {CATEGORY_META[c].label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <input
+        key={`${skill.id}:${skill.name}`}
+        defaultValue={skill.name}
+        onBlur={(e) => {
+          const name = e.target.value.trim();
+          if (name && name !== skill.name) void skillRepo.update(skill.id, { name });
+        }}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        aria-label="Skill name"
+        data-large
+        className="mt-2 w-full bg-transparent text-xl font-semibold tracking-tight text-ink outline-none focus:text-accent-strong"
+      />
+
+      <FieldLabel>Stage</FieldLabel>
+      <StagePicker value={skill.status} onChange={setStage} />
+
+      {skill.status !== "target" && (
+        <>
+          <FieldLabel>Level</FieldLabel>
+          <div role="radiogroup" aria-label="Level" className="flex gap-1.5">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                role="radio"
+                aria-checked={n === skill.level}
+                aria-label={`${n} of 5: ${LEVEL_WORD[n]}`}
+                onClick={() => void skillRepo.update(skill.id, { level: n })}
+                className={`h-9 flex-1 rounded-lg border transition-colors ${
+                  n <= skill.level
+                    ? "border-accent bg-accent"
+                    : "border-edge-strong bg-surface hover:border-ink-faint"
+                }`}
+              />
+            ))}
+          </div>
+          <p className="mt-2 text-sm font-medium text-accent">{LEVEL_WORD[skill.level]}</p>
+        </>
+      )}
+
+      <FieldLabel>{NOTE_LABEL[skill.status]}</FieldLabel>
+      <textarea
+        value={note}
+        rows={3}
+        placeholder={NOTE_PLACEHOLDER[skill.status]}
+        onChange={(e) => {
+          const v = e.target.value;
+          setNote(v);
+          window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => saveNote(v, skill), 700);
+        }}
+        onBlur={(e) => {
+          window.clearTimeout(timer.current);
+          saveNote(e.target.value, skill);
+        }}
+        className="w-full resize-y rounded-xl border border-edge bg-surface px-3.5 py-3 text-sm leading-relaxed text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-accent-dim"
+      />
+
+      {skill.status === "target" && (
+        <button
+          onClick={() => setStage("developing")}
+          className="mt-5 w-full rounded-xl bg-accent py-3 text-[15px] font-semibold text-bg transition-colors hover:bg-accent-strong"
+        >
+          Start building it
+        </button>
+      )}
+      {skill.status === "developing" && (
+        <button
+          onClick={() => setStage("have")}
+          className="mt-5 w-full rounded-xl bg-accent py-3 text-[15px] font-semibold text-bg transition-colors hover:bg-accent-strong"
+        >
+          Got it: move to Current
+        </button>
+      )}
+
+      <button
+        onClick={() => {
+          onDeleted();
+          void skillRepo.removeWithUndo(skill.id);
+        }}
+        className="mt-3 w-full rounded-xl py-2.5 text-sm text-danger transition-colors hover:bg-danger/10"
+      >
+        Delete skill
+      </button>
+    </div>
+  );
+}
+
+/** Add a skill: name first, then category and stage. */
+function AddSkillForm({ onAdded, onCancel }: { onAdded: (id: number) => void; onCancel: () => void }) {
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState<SkillCategory>("engineering");
+  const [status, setStatus] = useState<SkillStatus>("have");
+
+  const add = async () => {
+    const n = name.trim();
+    if (!n) return;
+    const id = await skillRepo.add({ name: n, category, status, level: DEFAULT_LEVEL[status] });
+    onAdded(id);
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <button onClick={onCancel} className="text-sm text-ink-muted transition-colors hover:text-ink">
+          Cancel
+        </button>
+        <p className="text-[15px] font-semibold">New skill</p>
+        <button
+          onClick={add}
+          disabled={!name.trim()}
+          className="text-sm font-semibold text-accent transition-opacity disabled:opacity-35"
+        >
+          Add
+        </button>
+      </div>
+
+      <input
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && add()}
+        placeholder="e.g. Python, Customer service, CNC machining"
+        aria-label="Skill name"
+        className="mt-4 w-full rounded-xl border border-accent-dim bg-surface px-3.5 py-3 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-accent"
+      />
+
+      <FieldLabel>Category</FieldLabel>
+      <div className="flex flex-wrap gap-1.5">
+        {CATEGORIES.map((c) => (
+          <button
+            key={c}
+            onClick={() => setCategory(c)}
+            aria-pressed={category === c}
+            className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+              category === c
+                ? "border-accent bg-accent font-medium text-bg"
+                : "border-edge bg-surface text-ink-muted hover:border-edge-strong hover:text-ink"
+            }`}
+          >
+            {CATEGORY_SHORT[c]}
+          </button>
+        ))}
+      </div>
+
+      <FieldLabel>Stage</FieldLabel>
+      <StagePicker value={status} onChange={setStatus} />
+
+      <button
+        onClick={add}
+        disabled={!name.trim()}
+        className="mt-6 w-full rounded-xl bg-accent py-3 text-[15px] font-semibold text-bg transition-[background-color,opacity] hover:bg-accent-strong disabled:opacity-35"
+      >
+        Add skill
+      </button>
+    </div>
+  );
+}
+
+function EmptyState({
+  onAdd,
+  onLoad,
+  exampleCount,
+  ready,
 }: {
-  level: number;
-  onSet: (level: number) => void;
+  onAdd: () => void;
+  onLoad: () => void;
+  exampleCount: number;
+  ready: boolean;
 }) {
   return (
-    <span className="flex w-[72px] shrink-0 items-center gap-1">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          onClick={() => onSet(n)}
-          title={`Proficiency ${n}/5`}
-          className={`size-2 rounded-full transition-colors ${
-            n <= level
-              ? "bg-accent"
-              : "bg-edge-strong hover:bg-ink-faint"
-          }`}
-        />
-      ))}
-    </span>
+    <div className="mx-auto mt-14 max-w-sm text-center">
+      <div className="mx-auto grid size-14 place-items-center rounded-full bg-accent-dim text-accent">
+        <svg viewBox="0 0 24 24" aria-hidden className="size-7 fill-none stroke-current" strokeWidth={1.75} strokeLinecap="round">
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+          <circle cx="15" cy="7" r="2" />
+          <circle cx="9" cy="17" r="2" />
+        </svg>
+      </div>
+      <p className="mt-4 text-lg font-semibold">Map your toolkit</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+        What you can do today, and the skills you&apos;re aiming for next.
+      </p>
+      <button
+        onClick={onAdd}
+        className="mt-5 w-full rounded-xl bg-accent py-3 text-[15px] font-semibold text-bg transition-colors hover:bg-accent-strong"
+      >
+        Add your first skill
+      </button>
+      {/* Held back until the track preference has loaded, so the count
+          never briefly shows the unfiltered total. */}
+      <button
+        onClick={onLoad}
+        disabled={!ready}
+        className="mt-2 w-full rounded-xl py-2.5 text-sm text-accent transition-colors hover:bg-accent-dim disabled:opacity-50"
+      >
+        {ready ? `or load ${exampleCount} examples for your tracks` : "Loading examples…"}
+      </button>
+    </div>
   );
 }

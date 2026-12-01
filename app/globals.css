@@ -258,16 +258,21 @@ summary {
 /* Unlayered on purpose: these must beat the utilities (text-xs, min-h-9…)
    on a phone, and only on a phone — iPad and desktop are untouched. */
 @media (pointer: coarse) and (max-width: 767.98px) {
-  /* iOS Safari zooms into any field under 16px and never zooms back out. */
-  input,
-  textarea,
-  select {
+  /* iOS Safari zooms into any field under 16px and never zooms back out.
+     [data-large] marks a field already bigger than 16px (a title), which
+     this would otherwise shrink. */
+  input:not([data-large]),
+  textarea:not([data-large]),
+  select:not([data-large]) {
     font-size: 16px;
   }
-  /* 44px is the smallest target a thumb hits reliably (Apple HIG). */
-  button,
+  /* 44px is the smallest target a thumb hits reliably (Apple HIG).
+     [data-inline] opts out a control that is deliberately part of a tighter
+     composite (the Skills level meter's segments) — it must still have a
+     reasonable hit area of its own. */
+  button:not([data-inline]),
   select,
-  [role="button"],
+  [role="button"]:not([data-inline]),
   input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]) {
     min-height: 44px;
   }

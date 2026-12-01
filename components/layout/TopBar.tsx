@@ -49,6 +49,7 @@ const TITLES: Record<string, TitleEntry> = {
   "/skills": {
     title: "Skills",
     blurb: "What you can do, and what you're building next",
+    ownHeading: true,
   },
   "/courses": {
     title: "Courses",
