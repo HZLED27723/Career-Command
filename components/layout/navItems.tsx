@@ -102,11 +102,10 @@ export const PortfolioIcon = (p: IconProps) => (
   </Glyph>
 );
 
-export const MoreIcon = (p: IconProps) => (
+export const AccountIcon = (p: IconProps) => (
   <Glyph {...p}>
-    <circle cx="5.5" cy="12" r="1" />
-    <circle cx="12" cy="12" r="1" />
-    <circle cx="18.5" cy="12" r="1" />
+    <circle cx="12" cy="8.5" r="3.5" />
+    <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
   </Glyph>
 );
 
@@ -117,12 +116,19 @@ export const NAV_ITEMS = [
   { href: "/tracker", label: "Tracker", code: "03", Icon: TrackerIcon },
   { href: "/interview", label: "Interview", code: "04", Icon: InterviewIcon },
   { href: "/examples", label: "Examples", code: "05", Icon: ExamplesIcon },
-  { href: "/certifications", label: "Certifications", code: "06", Icon: CertificationsIcon },
+  { href: "/certifications", label: "Certifications", short: "Certificates", code: "06", Icon: CertificationsIcon },
   { href: "/skills", label: "Skills", code: "07", Icon: SkillsIcon },
   { href: "/courses", label: "Courses", code: "08", Icon: CoursesIcon },
-] as const;
+] as const satisfies readonly {
+  href: string;
+  label: string;
+  /** Phone tab bar label when the full one doesn't fit a tab. */
+  short?: string;
+  code: string;
+  Icon: (p: IconProps) => React.JSX.Element;
+}[];
 
-export type NavItem = (typeof NAV_ITEMS)[number];
+export type NavItem = (typeof NAV_ITEMS)[number] & { short?: string };
 
 /** Index of the section a path belongs to, or -1. */
 export const routeIndex = (pathname: string) =>

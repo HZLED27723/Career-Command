@@ -220,7 +220,7 @@ export default function DashboardPage() {
                 )}
               </div>
               {pipelineCaption && (
-                <p className="mt-2 truncate text-[11px] text-ink-muted">
+                <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-muted">
                   {pipelineCaption}
                 </p>
               )}
@@ -239,7 +239,7 @@ export default function DashboardPage() {
               <p className="mt-2 font-mono text-4xl font-semibold tabular-nums text-accent-strong">
                 {interviews}
               </p>
-              <p className="mt-3 truncate text-[11px] text-ink-muted">
+              <p className="mt-3 truncate text-[11px] max-md:whitespace-normal text-ink-muted">
                 {offers > 0
                   ? `🎉 ${offers} offer${offers > 1 ? "s" : ""} on the table`
                   : interviews > 0
@@ -261,7 +261,7 @@ export default function DashboardPage() {
                   ? "employer researched"
                   : "employers researched"}
               </p>
-              <p className="mt-2 truncate text-[11px] text-ink-faint">
+              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
                 Dossiers ready before you apply →
               </p>
             </div>
@@ -324,7 +324,7 @@ export default function DashboardPage() {
               <p className="mt-0.5 text-[11px] text-ink-muted">
                 {exampleCount === 1 ? "story written" : "stories written"}
               </p>
-              <p className="mt-2 truncate text-[11px] text-ink-faint">
+              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
                 {exampleCount > 0
                   ? `${examplesDetailed} fully detailed →`
                   : "Write up your first story →"}
@@ -360,7 +360,7 @@ export default function DashboardPage() {
               <p className="mt-0.5 text-[11px] text-ink-muted">
                 {skillsHave === 1 ? "skill in the toolkit" : "skills in the toolkit"}
               </p>
-              <p className="mt-2 truncate text-[11px] text-ink-faint">
+              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
                 {skillsGrowing > 0
                   ? `${skillsGrowing} in the growth pipeline →`
                   : "Map your growth targets →"}
@@ -378,7 +378,7 @@ export default function DashboardPage() {
               <p className="mt-0.5 text-[11px] text-ink-muted">
                 {coursesQueued === 1 ? "course to complete" : "courses to complete"}
               </p>
-              <p className="mt-2 truncate text-[11px] text-ink-faint">
+              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
                 {coursesDone > 0
                   ? `${coursesDone} completed →`
                   : "Queue your next course →"}

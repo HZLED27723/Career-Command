@@ -594,8 +594,9 @@ function Vault() {
       />
 
       {/* ── Shelf header ────────────────────────────────────────────── */}
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 max-md:justify-end">
+        {/* Phones: the large title and its blurb already say this. */}
+        <div className="max-md:hidden">
           <p className="font-mono text-[10px] uppercase tracking-widest text-accent">
             {DOCS.length} documents
           </p>

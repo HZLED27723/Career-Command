@@ -452,8 +452,18 @@ export const metaRepo = {
  * templates don't count — only stored rows do, which is what makes this a
  * truthful "have you added a document yet?" signal.
  */
-export const countStoredDocuments = async (): Promise<number> =>
-  (await db.resumeVersions.count()) + (await db.coverLetters.count());
+/**
+ * How many of the Vault's three slots hold a document. Counting rows said
+ * "4 of 3": the retired Engine A résumé row is deliberately kept (§7.12).
+ */
+export const countStoredDocuments = async (): Promise<number> => {
+  const [visual, cv, cover] = await Promise.all([
+    resumeRepo.getByEngine("visual"),
+    resumeRepo.getByEngine("cv"),
+    coverLetterRepo.getLatest(),
+  ]);
+  return [visual, cv, cover].filter(Boolean).length;
+};
 
 export const achievementRepo = {
   list: (): Promise<Achievement[]> => db.achievements.toArray(),

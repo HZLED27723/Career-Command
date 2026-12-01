@@ -64,6 +64,19 @@ export const viewport: Viewport = {
  */
 const THEME_BOOT = `try{if(localStorage.getItem("cc-theme")==="light"){document.documentElement.dataset.theme="light";var t=function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#ffffff"};t();document.addEventListener("DOMContentLoaded",t)}}catch(e){}`;
 
+/**
+ * iPhone Home Screen apps with a translucent status bar (appleWebApp above)
+ * hit a long-standing WebKit bug: the reported viewport is shorter than the
+ * screen, so the page — and everything pinned to its bottom — stops short and
+ * leaves a dead strip under the tab bar (seen on the owner's phone,
+ * 2026-12-02). This measures the shortfall as --sb-gap; globals.css extends
+ * the page by it and the bottom bars sit that much lower. Only on an iPhone
+ * running the installed app; anywhere else, or if Apple fixes the bug, the gap
+ * is 0 and nothing changes. A gap of 100px or more is a keyboard or a
+ * window, not this bug, and is ignored.
+ */
+const VIEWPORT_BOOT = `try{if(navigator.standalone===true&&/iPhone/.test(navigator.userAgent)){var r=document.documentElement,f=function(){var p=innerHeight>=innerWidth,full=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),g=full-innerHeight;r.style.setProperty("--sb-gap",(g>0&&g<100?g:0)+"px")};f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,350)})}}catch(e){}`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -78,8 +91,9 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        <script dangerouslySetInnerHTML={{ __html: VIEWPORT_BOOT }} />
       </head>
-      <body className="h-dvh overflow-hidden">
+      <body className="overflow-hidden">
         <AppShell>{children}</AppShell>
       </body>
     </html>

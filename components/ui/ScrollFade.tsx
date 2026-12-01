@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type React from "react";
 
 /**
  * A horizontally scrolling row whose edges fade out wherever there's more to
@@ -12,11 +13,14 @@ export function ScrollFade({
   className = "",
   children,
   fade = 28,
+  scrollRef,
 }: {
   className?: string;
   children: ReactNode;
   /** Width of each fade, px. */
   fade?: number;
+  /** The scrolling element, for callers that scroll it themselves. */
+  scrollRef?: React.RefObject<HTMLDivElement | null>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
@@ -47,7 +51,10 @@ export function ScrollFade({
 
   return (
     <div
-      ref={ref}
+      ref={(el) => {
+        ref.current = el;
+        if (scrollRef) scrollRef.current = el;
+      }}
       className={`overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
       style={{ maskImage: mask, WebkitMaskImage: mask }}
     >

@@ -397,3 +397,16 @@ Design skills used (installed in `CareerCommand/.claude/skills/`, outside the re
 * **Skills are chips**: Enter or a comma adds one, × or Backspace removes, and tags used on other stories are offered as one-tap "+ tag" suggestions. Evidence stays a single field.
 * **Phones** (below `lg`): the list, then a tapped story opens full-screen with "All stories" to go back (the old in-place accordion is gone). The stepper shows letter over label.
 * **While loading** the page shows placeholder cards; it used to flash the "start your first story" screen for people who already had stories.
+
+### 7.38 iPhone Home Screen fixes from the owner's screenshots (2026-12-02)
+
+* **Dead strip under the tab bar** (installed app only): with the translucent status bar (`appleWebApp.statusBarStyle: "black-translucent"`), WebKit reports a viewport shorter than the screen, so the page and every `bottom: 0` element stopped ~50px above the glass. `VIEWPORT_BOOT` (layout.tsx, runs before paint, iPhone + `navigator.standalone` only) sets `--sb-gap` = real screen height − `innerHeight` (ignored at 0 or ≥ 100px, i.e. keyboards/windows); `body` is `calc(100dvh + var(--sb-gap))` and the tab bar, More sheet and Undo toast sit `var(--sb-gap)` lower. Self-cancelling: if Apple fixes the bug the gap reads 0. **Only verifiable on a real iPhone** — the emulator never has the bug.
+* **Tab bar is solid `bg-surface`**, no backdrop blur (the blur smeared a dark band along the bottom edge on the device). The closed More sheet no longer casts its shadow (it bled up over the bar).
+* Phone top bar 48px (was 56); the Vault's "3 documents / Open one to read it here…" intro is hidden on phones (the large title says it); Dashboard tile captions wrap on phones instead of "32 reject…".
+* **"4 of 3 stored"**: `countStoredDocuments` counted every résumé row, including the retired Engine A row kept by §7.12. It now counts the three Vault slots that hold a document.
+
+### 7.39 Phone tab bar scrolls and holds every section (2026-12-02 — owner's pick, option B of four; supersedes §7.35's four tabs + More)
+
+* `components/layout/TabBar.tsx`: all nine sections in `NAV_ITEMS` order (Dashboard … Courses), then **Account**. Every tab is the same width (`.tab-scroll` in globals.css: `19vw`, 72–96px) so the icons are evenly spaced — the owner asked for that explicitly. About five show at once; the row scrolls sideways with snap points and a `ScrollFade` edge fade where more is hidden, and it scrolls itself to centre the current section on each route change (instant on first load).
+* Phone labels can be shortened with `short` in `navItems.tsx` (only Certifications → "Certificates").
+* There is no More sheet any more: the last tab, **Account**, opens the same bottom sheet with Account / Data & backup / theme (drag, scrim, Escape to close). Portfolio ("Soon") isn't on phones.

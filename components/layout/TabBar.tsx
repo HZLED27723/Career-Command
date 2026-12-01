@@ -1,82 +1,89 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AccountControl } from "@/components/auth/AccountControl";
 import { BackupControl } from "@/components/layout/BackupControl";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import {
-  MoreIcon,
-  NAV_ITEMS,
-  PortfolioIcon,
-  routeIndex,
-  type NavItem,
-} from "./navItems";
+import { ScrollFade } from "@/components/ui/ScrollFade";
+import { AccountIcon, NAV_ITEMS, routeIndex, type NavItem } from "./navItems";
 
 /**
- * Phone navigation (below `md`; §7.35). Replaces the old icon rail, which
- * showed only the numbers 00–09 and took a sixth of a 375px screen.
+ * Phone navigation (below `md`; §7.35, §7.39). Every section is in the bar
+ * — owner's pick (2026-12-02) over a four-tabs-plus-More bar, which hid five
+ * of nine sections. The bar scrolls sideways: each tab is the same width so
+ * the icons sit evenly spaced, about five show at once with the next one half
+ * in view (and an edge fade) to say there's more, swipes snap to a tab, and
+ * the bar scrolls itself so the page you're on is always in view.
  *
- * iOS convention: a bottom tab bar for the top-level places you go most, and
- * "More" for the rest — here a sheet that also holds account, backup and
- * theme (the sidebar footer on desktop). The bar is a translucent material
- * the page scrolls under, padded clear of the home indicator.
+ * The last tab, Account, opens a sheet with account, backup and theme (the
+ * sidebar footer on desktop). Solid bar, padded clear of the home indicator.
  */
-
-/** The four sections a phone gets one tap away; the rest live under More. */
-const PRIMARY_HREFS = ["/", "/tracker", "/workspace", "/interview"];
-const PRIMARY = PRIMARY_HREFS.map((h) => NAV_ITEMS.find((i) => i.href === h)!);
-const SECONDARY = NAV_ITEMS.filter((i) => !PRIMARY_HREFS.includes(i.href));
 
 /** iOS-style drawer curve — the `animate` skill's --ease-drawer. */
 const EASE_DRAWER = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 export function TabBar() {
   const pathname = usePathname();
-  // The sheet is open "on" the page it was opened from, so following a link
-  // inside it closes it without an effect.
+  // The sheet is open "on" the page it was opened from, so changing page
+  // closes it without an effect.
   const [openOn, setOpenOn] = useState<string | null>(null);
-  const moreOpen = openOn === pathname;
-  const moreButton = useRef<HTMLButtonElement>(null);
+  const accountOpen = openOn === pathname;
+  const accountButton = useRef<HTMLButtonElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
 
-  const current = NAV_ITEMS[routeIndex(pathname)];
-  const inMore = current ? !PRIMARY_HREFS.includes(current.href) : false;
+  const currentIdx = routeIndex(pathname);
+
+  // Keep the current tab in view, centred where the row allows. Instant on
+  // first load, a glide after that.
+  useLayoutEffect(() => {
+    const row = scroller.current;
+    const el = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !el) return;
+    const left = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+    row.scrollTo({ left, behavior: placed.current ? "smooth" : "instant" });
+    placed.current = true;
+  }, [currentIdx]);
 
   return (
     <>
       <nav
         aria-label="Sections"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-surface/80 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] backdrop-blur-xl backdrop-saturate-150 md:hidden [@media(prefers-reduced-transparency:reduce)]:bg-surface [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
+        // Solid, not frosted: on the owner's iPhone the blur smeared a dark
+        // band along the bottom edge. Pinned below the page by the iPhone
+        // Home Screen shortfall (--sb-gap, layout.tsx) so it reaches the glass.
+        className="fixed inset-x-0 z-30 border-t border-edge bg-surface pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
+        style={{ bottom: "calc(0px - var(--sb-gap))" }}
       >
-        <ul className="mx-auto flex max-w-lg">
-          {PRIMARY.map((item) => (
-            <li key={item.href} className="flex-1">
-              <TabLink item={item} active={current?.href === item.href} />
-            </li>
+        <ScrollFade
+          scrollRef={scroller}
+          fade={36}
+          className="flex snap-x snap-mandatory scroll-px-1 px-1"
+        >
+          {NAV_ITEMS.map((item, i) => (
+            <TabLink key={item.href} item={item} active={i === currentIdx} />
           ))}
-          <li className="flex-1">
-            <button
-              ref={moreButton}
-              type="button"
-              onClick={() => setOpenOn(pathname)}
-              aria-haspopup="dialog"
-              aria-expanded={moreOpen}
-              className={`tab-item ${inMore ? "text-accent" : "text-ink-muted"}`}
-            >
-              {inMore && current ? <current.Icon /> : <MoreIcon />}
-              <span>{inMore && current ? current.label : "More"}</span>
-            </button>
-          </li>
-        </ul>
+          <button
+            ref={accountButton}
+            type="button"
+            onClick={() => setOpenOn(pathname)}
+            aria-haspopup="dialog"
+            aria-expanded={accountOpen}
+            className={`tab-item tab-scroll ${accountOpen ? "text-accent" : "text-ink-muted"}`}
+          >
+            <AccountIcon />
+            <span>Account</span>
+          </button>
+        </ScrollFade>
       </nav>
 
-      <MoreSheet
-        open={moreOpen}
-        pathname={pathname}
+      <AccountSheet
+        open={accountOpen}
         onClose={() => {
           setOpenOn(null);
-          moreButton.current?.focus({ preventScroll: true });
+          accountButton.current?.focus({ preventScroll: true });
         }}
       />
     </>
@@ -88,16 +95,16 @@ function TabLink({ item, active }: { item: NavItem; active: boolean }) {
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`tab-item ${active ? "text-accent" : "text-ink-muted"}`}
+      className={`tab-item tab-scroll ${active ? "text-accent" : "text-ink-muted"}`}
     >
       <item.Icon />
-      <span>{item.label}</span>
+      <span className="max-w-full truncate px-0.5">{item.short ?? item.label}</span>
     </Link>
   );
 }
 
-/* ── The More sheet ─────────────────────────────────────────────────────
-   Slides up from the tab bar it was opened from, and back down the same way
+/* ── The Account sheet ──────────────────────────────────────────────────
+   Account, Data & backup and theme. Slides up from the tab bar it was opened from, and back down the same way
    (enter and exit along one path). Drag the top of it down to dismiss: it
    follows the finger 1:1, and on release the flick's momentum is projected
    forward to decide between closing and settling back (Apple's projection,
@@ -111,15 +118,7 @@ const project = (velocityPxPerS: number, rate = 0.998) =>
 const rubberband = (overshoot: number, dimension: number, c = 0.55) =>
   (overshoot * dimension * c) / (dimension + c * Math.abs(overshoot));
 
-function MoreSheet({
-  open,
-  pathname,
-  onClose,
-}: {
-  open: boolean;
-  pathname: string;
-  onClose: () => void;
-}) {
+function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const sheet = useRef<HTMLDivElement>(null);
   /** Live drag offset in px while a finger is on the handle, else null. */
   const [drag, setDrag] = useState<number | null>(null);
@@ -178,7 +177,8 @@ function MoreSheet({
 
   return (
     <div
-      className={`fixed inset-0 z-40 md:hidden ${open ? "" : "pointer-events-none"}`}
+      className={`fixed inset-x-0 top-0 z-40 md:hidden ${open ? "" : "pointer-events-none"}`}
+      style={{ bottom: "calc(0px - var(--sb-gap))" }}
       inert={!open}
     >
       <div
@@ -191,9 +191,13 @@ function MoreSheet({
         ref={sheet}
         role="dialog"
         aria-modal="true"
-        aria-label="More sections"
+        aria-label="Account and data"
         tabIndex={-1}
-        className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-edge-strong bg-panel pr-[env(safe-area-inset-right)] pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] shadow-[0_-24px_48px_-24px_rgba(0,0,0,0.6)] focus:outline-none"
+        // The shadow only while it's showing: closed, it sat just below the
+        // screen and its glow bled up over the tab bar.
+        className={`absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-edge-strong bg-panel pr-[env(safe-area-inset-right)] pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] focus:outline-none ${
+          open || drag !== null ? "shadow-[0_-24px_48px_-24px_rgba(0,0,0,0.6)]" : ""
+        }`}
         style={{
           // `none` at rest, not 0: a transformed ancestor would trap the
           // Data & backup dialog (position: fixed) inside the sheet.
@@ -213,49 +217,11 @@ function MoreSheet({
         >
           <span aria-hidden className="mx-auto block h-1 w-9 rounded-full bg-edge-strong" />
           <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-ink-faint">
-            More sections
+            Account &amp; data
           </p>
         </div>
 
-        <ul className="grid grid-cols-3 gap-2 px-4">
-          {SECONDARY.map((item) => {
-            const active = routeIndex(pathname) === NAV_ITEMS.indexOf(item);
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`sheet-tile ${
-                    active
-                      ? "border-accent/50 bg-accent-dim text-accent-strong"
-                      : "border-edge bg-surface text-ink"
-                  }`}
-                >
-                  <item.Icon className={`size-6 ${active ? "" : "text-ink-muted"}`} />
-                  <span className="text-xs font-medium">{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-          <li>
-            <div
-              aria-disabled="true"
-              title="A shareable page of selected work — not built yet"
-              className="sheet-tile relative border-dashed border-edge text-ink-faint"
-            >
-              <span className="absolute top-1.5 right-2 font-mono text-[9px] uppercase tracking-widest">
-                Soon
-              </span>
-              <PortfolioIcon className="size-6" />
-              <span className="text-xs font-medium">Portfolio</span>
-            </div>
-          </li>
-        </ul>
-
-        <div className="mt-5 space-y-2 border-t border-edge px-4 pt-4">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-ink-faint">
-            Account &amp; data
-          </p>
+        <div className="space-y-2 px-4 pb-2">
           <AccountControl />
           <BackupControl />
           <ThemeToggle />

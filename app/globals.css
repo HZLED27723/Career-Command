@@ -205,7 +205,16 @@ html {
   --color-cover-neutral: #e9eeec;
 }
 
+:root {
+  /* iPhone Home Screen viewport shortfall; set by VIEWPORT_BOOT in
+     layout.tsx, 0 everywhere else. */
+  --sb-gap: 0px;
+}
+
 body {
+  /* The app shell fills the screen; plus the iPhone Home Screen shortfall,
+     so the bottom of the page reaches the bottom of the glass. */
+  height: calc(100dvh + var(--sb-gap));
   background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -278,9 +287,11 @@ button:not(:disabled):active,
   .tab-item {
     @apply flex h-14 w-full flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-tight transition-[color,scale] duration-150 active:scale-95;
   }
-  /* A section tile in the phone "More" sheet. */
-  .sheet-tile {
-    @apply flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-[color,background-color,border-color,scale] duration-150 active:scale-[0.97];
+  /* Scrolling phone tab bar (§7.39): every tab the same width, so the
+     icons are evenly spaced, about five per screen with the next half in
+     view; each one is a snap point. */
+  .tab-scroll {
+    @apply w-[19vw] max-w-24 min-w-[4.5rem] shrink-0 snap-start;
   }
 }
 

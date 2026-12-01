@@ -38,7 +38,7 @@ export function UndoToastHost() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 z-[45] flex justify-center px-3 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] md:right-5 md:bottom-5 md:left-auto md:justify-end"
+      className="pointer-events-none fixed inset-x-0 z-[45] flex justify-center px-3 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom)-var(--sb-gap))] md:right-5 md:bottom-5 md:left-auto md:justify-end"
     >
       <div
         key={toast.id}
