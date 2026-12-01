@@ -291,7 +291,7 @@ The framed gallery looked uneven because every certificate is a different shape,
 * Phones: the title takes the first line; date and actions wrap below.
 * Three redesigns were mocked (focus card, lanes, timeline) and declined for now — A and B would need a new per-course progress field.
 
-### 7.24 Examples = story board (2026-11-22 — owner-directed: keep the original boxes, lose the side gutters)
+### 7.24 Examples = story board (2026-11-22 — owner-directed: keep the original boxes, lose the side gutters) — SUPERSEDED by §7.37
 
 * `app/examples/page.tsx` is full width (`max-w-[1600px]`, was `max-w-4xl`) with three stat tiles beside the heading (examples / fully detailed / skills). Add bar and tag filter unchanged.
 * `lg` and up: list left (4fr) / selected story right (8fr, sticky), like Interview. Each row shows a four-segment STAR bar + "n/4 detailed"; the first visible example is selected by default. Below `lg` it is the original accordion.
@@ -387,3 +387,13 @@ Design skills used (installed in `CareerCommand/.claude/skills/`, outside the re
 * **Tracker track filter fades at the edge with more behind it** (`components/ui/ScrollFade.tsx`, a mask that drops away at each end), so "Hospitality" reads as "scroll for more" rather than cut off. Reusable for any sideways-scrolling row.
 * **Press feedback everywhere**: `button:active` / `[role=button]:active` → `scale: .97` now applies on desktop too (globals.css, unlayered). Instant in and out — most buttons' `transition-colors` would drop a scale transition anyway.
 * **Testing note:** in the hidden preview pane, a full page load can leave a page blank — React 19.2 reveals streamed Suspense content on an animation frame, which a hidden pane may not run. Navigating with the app's own links (or showing the pane) renders it; it's the pane, not the app.
+
+### 7.37 Examples = guided story writer (2026-12-02 — owner picked mockup "B" of three; supersedes §7.24's 2×2 boxes)
+
+* **One STAR part at a time** (`app/examples/page.tsx`, `StoryEditor`): a four-step stepper (Situation, Task, Action, Result — ticked when written, current in Mint, any step clickable), one plain-language question with a short hint and placeholder, one large writing box, Back / Next (Ctrl/⌘ + Enter = next). It opens on the first unwritten part, and focuses the box only after the user changes part (never on load, so a phone doesn't pop its keyboard just for opening a story).
+* **"Your answer so far" builds live** beside it (below `xl`, under it): the written parts joined into one paragraph, unwritten parts as faint "…what you did…" gaps, the current part highlighted; clicking a sentence jumps to that part. These are plain `<span>`s, not buttons — the phone rule gives every button a 44px minimum, which would break the paragraph; the stepper is the keyboard route. Spoken-length bar against a 2-minute target (150 wpm), amber past it; Copy. This replaces the old collapsible "Read it back".
+* **Saving is unchanged in kind**: text is held locally; a part saves on blur and when you move to another part; everything unsaved is flushed on unmount. No schema change (same `Achievement` fields).
+* **Story list**: cards with where-it-happened, a four-segment progress bar, "ready to tell" when all four are written, spoken length, up to three skill chips. Under the list (fewer than six stories, no filter) a prompt card lists what four to six stories usually cover — text only, nothing generated. The header's stat tiles became pills (stories / ready to tell / skills shown). The add bar is one rounded composer ("New story: what did you do?" | "Where?" | Add story).
+* **Skills are chips**: Enter or a comma adds one, × or Backspace removes, and tags used on other stories are offered as one-tap "+ tag" suggestions. Evidence stays a single field.
+* **Phones** (below `lg`): the list, then a tapped story opens full-screen with "All stories" to go back (the old in-place accordion is gone). The stepper shows letter over label.
+* **While loading** the page shows placeholder cards; it used to flash the "start your first story" screen for people who already had stories.
