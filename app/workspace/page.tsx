@@ -25,6 +25,7 @@ import { downloadFile, downloadWordFromHtml } from "@/lib/latex";
 import { releasePdf } from "@/lib/pdf";
 import { applicationRepo, resumeRepo, coverLetterRepo } from "@/lib/db";
 import { useIsOwner } from "@/lib/owner";
+import { offerUndo } from "@/lib/undo";
 import {
   EMPTY_COVER_FIELDS,
   splitSkills,
@@ -351,12 +352,7 @@ function Vault() {
   /** Drop the stored file and fall back to the built-in template. */
   const clearFile = async (id: Doc) => {
     const stored = files[id];
-    if (
-      !window.confirm(
-        `Remove ${stored?.name ?? "the stored file"} from the vault? Download it first if you don't have another copy.`,
-      )
-    )
-      return;
+    if (!stored) return;
     setSaveState("saving");
     const cleared = {
       file: undefined,
@@ -365,10 +361,19 @@ function Vault() {
     };
     if (id === "cover") await saveCover(titles.cover || undefined, cleared);
     else await resumeRepo.patch(id, cleared);
-    releasePdf(stored?.blob);
+    releasePdf(stored.blob);
     setFiles((p) => ({ ...p, [id]: null }));
     setSaveState("saved");
     touch(id);
+    // No "are you sure?" any more (§7.36): the file goes at once, and Undo
+    // puts the same bytes back. The Blob is held here until then.
+    offerUndo(`${stored.name} removed`, async () => {
+      const meta = { file: stored.blob, fileName: stored.name, fileType: stored.type };
+      if (id === "cover") await saveCover(titles.cover || undefined, meta);
+      else await resumeRepo.patch(id, meta);
+      setFiles((p) => ({ ...p, [id]: stored }));
+      touch(id);
+    });
   };
 
   /** The stored upload, with its own filename and bytes. */

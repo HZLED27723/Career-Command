@@ -117,7 +117,7 @@ export default function DashboardPage() {
             <p className="mb-1.5 bg-[linear-gradient(100deg,var(--color-accent)_30%,var(--color-accent-strong)_50%,var(--color-accent)_70%)] bg-clip-text font-mono text-[10px] uppercase tracking-[0.25em] text-transparent">
               <TodayLabel />
             </p>
-            <h2 className="text-[26px] font-semibold tracking-tight">
+            <h2 data-page-title className="text-[26px] font-semibold tracking-tight">
               <Greeting />
             </h2>
             <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>
@@ -144,9 +144,29 @@ export default function DashboardPage() {
               once you know which application you're working on. */}
           <Tile
             href="/workspace"
-            className="col-span-2 row-span-2 max-md:col-span-2"
+            className="col-span-2 row-span-2 max-md:col-span-2 max-md:row-span-1"
           >
-            <div className="flex h-full flex-col p-5">
+            {/* Phones: one compact row. The fanned covers need the desktop
+                tile's height; on a phone they left a tall, mostly empty box
+                that pushed the counts below the fold (§7.36). */}
+            <div className="flex items-center gap-3.5 p-4 md:hidden">
+              <div aria-hidden className="flex shrink-0">
+                <span className="h-9 w-7 rounded-xs bg-cover-eng ring-1 ring-black/20" />
+                <span className="-ml-2.5 h-9 w-7 rounded-xs bg-cover-retail ring-1 ring-black/20" />
+                <span className="-ml-2.5 h-9 w-7 rounded-xs bg-cover-letter ring-1 ring-black/20" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold">Document Vault</h3>
+                <p className="text-xs text-ink-muted">
+                  {storedDocs ?? 0} of 3 stored
+                </p>
+              </div>
+              <svg viewBox="0 0 24 24" aria-hidden className="size-4 shrink-0 fill-none stroke-ink-faint" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </div>
+
+            <div className="flex h-full flex-col p-5 max-md:hidden">
               <div className="flex items-center justify-between">
                 <p className="font-mono text-xs text-accent">01 · Vault</p>
                 {/* Only claim a count when documents have actually been saved. */}

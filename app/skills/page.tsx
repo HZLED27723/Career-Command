@@ -525,7 +525,7 @@ function SkillRow({
             </button>
           )}
           <button
-            onClick={() => void skillRepo.remove(skill.id)}
+            onClick={() => void skillRepo.removeWithUndo(skill.id)}
             className="text-sm leading-none text-ink-faint transition-colors hover:text-danger"
             title="Delete skill"
           >

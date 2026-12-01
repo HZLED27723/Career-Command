@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
+import { deleteWithUndo } from "./undo";
 import type {
   Application,
   ResumeVersion,
@@ -182,6 +183,10 @@ export const applicationRepo = {
   },
 
   remove: (id: number): Promise<void> => db.applications.delete(id),
+
+  /** Delete, with an Undo toast that puts the same row back (§7.36). */
+  removeWithUndo: (id: number): Promise<void> =>
+    deleteWithUndo(db.applications, id, "Application"),
 };
 
 /**
@@ -323,6 +328,10 @@ export const questionRepo = {
   },
 
   remove: (id: number): Promise<void> => db.interviewEntries.delete(id),
+
+  /** Delete, with an Undo toast that puts the same row back (§7.36). */
+  removeWithUndo: (id: number): Promise<void> =>
+    deleteWithUndo(db.interviewEntries, id, "Question"),
 };
 
 export const certificationRepo = {
@@ -348,6 +357,10 @@ export const certificationRepo = {
   },
 
   remove: (id: number): Promise<void> => db.certifications.delete(id),
+
+  /** Delete, with an Undo toast that puts the same row back (§7.36). */
+  removeWithUndo: (id: number): Promise<void> =>
+    deleteWithUndo(db.certifications, id, "Credential"),
 };
 
 export const companyRepo = {
@@ -363,6 +376,10 @@ export const companyRepo = {
   },
 
   remove: (id: number): Promise<void> => db.companies.delete(id),
+
+  /** Delete, with an Undo toast that puts the same row back (§7.36). */
+  removeWithUndo: (id: number): Promise<void> =>
+    deleteWithUndo(db.companies, id, "Company"),
 };
 
 export const courseRepo = {
@@ -385,6 +402,10 @@ export const courseRepo = {
   },
 
   remove: (id: number): Promise<void> => db.courses.delete(id),
+
+  /** Delete, with an Undo toast that puts the same row back (§7.36). */
+  removeWithUndo: (id: number): Promise<void> =>
+    deleteWithUndo(db.courses, id, "Course"),
 };
 
 export const skillRepo = {
@@ -407,6 +428,10 @@ export const skillRepo = {
   },
 
   remove: (id: number): Promise<void> => db.skills.delete(id),
+
+  /** Delete, with an Undo toast that puts the same row back (§7.36). */
+  removeWithUndo: (id: number): Promise<void> =>
+    deleteWithUndo(db.skills, id, "Skill"),
 };
 
 /**
@@ -443,4 +468,8 @@ export const achievementRepo = {
   },
 
   remove: (id: number): Promise<void> => db.achievements.delete(id),
+
+  /** Delete, with an Undo toast that puts the same row back (§7.36). */
+  removeWithUndo: (id: number): Promise<void> =>
+    deleteWithUndo(db.achievements, id, "Example"),
 };

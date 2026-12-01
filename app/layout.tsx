@@ -42,7 +42,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0e0d",
+  width: "device-width",
+  initialScale: 1,
+  // Paint edge to edge; bars pad themselves with env(safe-area-inset-*).
+  // Without this every env() inset is 0 (mobile-native skill §7).
+  viewportFit: "cover",
+  // Android: the keyboard shrinks the layout, so dvh and bottom UI follow it.
+  interactiveWidget: "resizes-content",
+  // The browser chrome / status bar matches the top bar (--color-surface).
+  // The theme is a user choice, not the OS setting, so the light value is
+  // swapped in by script (THEME_BOOT here, ThemeToggle on change).
+  themeColor: "#101413",
   // Dark by default; the light theme sets `color-scheme: light` in CSS.
   colorScheme: "dark light",
 };
@@ -52,7 +62,7 @@ export const viewport: Viewport = {
  * never flashes dark. Must stay tiny and dependency-free; it runs before
  * React. The key matches THEME_KEY in components/layout/ThemeToggle.tsx.
  */
-const THEME_BOOT = `try{if(localStorage.getItem("cc-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
+const THEME_BOOT = `try{if(localStorage.getItem("cc-theme")==="light"){document.documentElement.dataset.theme="light";var t=function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#ffffff"};t();document.addEventListener("DOMContentLoaded",t)}}catch(e){}`;
 
 export default function RootLayout({
   children,

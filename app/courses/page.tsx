@@ -217,7 +217,7 @@ export default function CoursesPage() {
           <p className="font-mono text-[10px] uppercase tracking-widest text-accent">
             Learning
           </p>
-          <h2 className="mt-0.5 text-xl font-semibold tracking-tight">
+          <h2 data-page-title className="mt-0.5 text-xl font-semibold tracking-tight">
             Courses
           </h2>
           <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-muted">
@@ -673,18 +673,8 @@ function CourseRow({
               </button>
             ))}
           <button
-            onClick={() => {
-              const loses =
-                course.note?.trim() || course.logo || course.url || course.skillIds?.length;
-              if (
-                loses &&
-                !window.confirm(
-                  `Delete "${course.title}" and its notes, link and logo? This can't be undone.`,
-                )
-              )
-                return;
-              void courseRepo.remove(course.id);
-            }}
+            // Deletes at once — notes, link and logo too — with Undo (§7.36).
+            onClick={() => void courseRepo.removeWithUndo(course.id)}
             className="grid size-7 place-items-center rounded-sm text-sm leading-none text-ink-faint transition-colors hover:bg-raised hover:text-danger"
             title="Delete course"
             aria-label={`Delete ${course.title}`}

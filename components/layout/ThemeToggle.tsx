@@ -22,9 +22,16 @@ const subscribe = (cb: () => void) => {
   return () => listeners.delete(cb);
 };
 
+/** The top bar's colour per theme (--color-surface), for the phone's status
+ *  bar and browser chrome. Keep in step with globals.css and layout.tsx. */
+const CHROME: Record<Theme, string> = { dark: "#101413", light: "#ffffff" };
+
 function setTheme(next: Theme) {
   if (next === "light") document.documentElement.dataset.theme = "light";
   else delete document.documentElement.dataset.theme;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", CHROME[next]);
   try {
     localStorage.setItem(THEME_KEY, next);
   } catch {
@@ -34,7 +41,7 @@ function setTheme(next: Theme) {
 }
 
 /**
- * `sidebar`: a quiet row in the sidebar footer (icon only on the phone rail).
+ * `sidebar`: a quiet row in the sidebar footer (and the phone More sheet).
  * `pill`: a small bordered button for screens without the sidebar — the
  * sign-in page — with its label always shown.
  */
@@ -63,10 +70,10 @@ export function ThemeToggle({ variant = "sidebar" }: { variant?: "sidebar" | "pi
       onClick={() => setTheme(next)}
       aria-label={`Switch to ${next} mode`}
       title={`Switch to ${next} mode`}
-      className="flex w-full items-center gap-2 rounded-sm px-1 py-1 font-mono text-[10px] uppercase tracking-widest text-ink-faint transition-colors hover:text-ink max-md:min-h-11 max-md:justify-center"
+      className="flex w-full items-center gap-2 rounded-sm px-1 py-1 font-mono text-[10px] uppercase tracking-widest text-ink-faint transition-colors hover:text-ink max-md:min-h-11"
     >
       {theme === "light" ? <MoonIcon /> : <SunIcon />}
-      <span className="max-md:hidden">{next === "light" ? "Light mode" : "Dark mode"}</span>
+      <span>{next === "light" ? "Light mode" : "Dark mode"}</span>
     </button>
   );
 }

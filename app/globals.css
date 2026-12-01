@@ -211,6 +211,79 @@ body {
   font-family: var(--font-sans);
 }
 
+/*
+ * Phones: feel installed, not embedded (§7.35, from the mobile-native skill).
+ * Each line fixes one "this is a website" tell; the why is beside it.
+ */
+html {
+  /* The grey/blue flash browsers paint over anything tapped. Buttons get
+     their own press feedback below instead. */
+  -webkit-tap-highlight-color: transparent;
+  /* No font inflation when a phone turns landscape. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html,
+body {
+  /* The app scrolls inside <main>; the page itself must not rubber-band or
+     pull-to-refresh behind it. */
+  overscroll-behavior: none;
+}
+button,
+a,
+[role="button"],
+summary,
+label {
+  /* Fire taps at once: this never double-tap-zooms. */
+  touch-action: manipulation;
+}
+button,
+[role="button"],
+summary {
+  /* A long press on a control shouldn't select its label. Content text
+     stays selectable. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Unlayered on purpose: these must beat the utilities (text-xs, min-h-9…)
+   on a phone, and only on a phone — iPad and desktop are untouched. */
+@media (pointer: coarse) and (max-width: 767.98px) {
+  /* iOS Safari zooms into any field under 16px and never zooms back out. */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  /* 44px is the smallest target a thumb hits reliably (Apple HIG). */
+  button,
+  select,
+  [role="button"],
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]) {
+    min-height: 44px;
+  }
+}
+
+/* Press feedback on press, not on release (apple-design §1) — phones and
+   desktop alike (§7.36). Instant in, instant out: most buttons' own
+   transition-colors would drop a scale transition anyway, and a 3% dip
+   reads as a press either way. */
+button:not(:disabled):active,
+[role="button"]:active {
+  scale: 0.97;
+}
+
+@layer components {
+  /* Phone tab bar item: icon over label, a full 56px tall. */
+  .tab-item {
+    @apply flex h-14 w-full flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-tight transition-[color,scale] duration-150 active:scale-95;
+  }
+  /* A section tile in the phone "More" sheet. */
+  .sheet-tile {
+    @apply flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-[color,background-color,border-color,scale] duration-150 active:scale-[0.97];
+  }
+}
+
 /* Keyboard focus is always visible. In the base layer so a component's own
    focus treatment (a mint border on inputs, say) still takes precedence. */
 @layer base {

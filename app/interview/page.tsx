@@ -382,17 +382,8 @@ function StarEditor({
   const original = entry.answer?.trim();
   const n = filledCount(entry);
 
-  const remove = () => {
-    const hasWork = n > 0 || Boolean(original);
-    if (
-      hasWork &&
-      !window.confirm(
-        "Delete this question and everything written for it? This can't be undone.",
-      )
-    )
-      return;
-    void questionRepo.remove(entry.id);
-  };
+  // Deletes at once, answers and all, with Undo in the toast (§7.36).
+  const remove = () => void questionRepo.removeWithUndo(entry.id);
 
   return (
     <div>

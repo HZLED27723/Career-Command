@@ -258,7 +258,7 @@ function Certifications() {
           <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-accent">
             Credential Vault
           </p>
-          <h2 className="text-xl font-semibold tracking-tight">
+          <h2 data-page-title className="text-xl font-semibold tracking-tight">
             Certifications
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
@@ -326,12 +326,9 @@ function Certifications() {
   );
 }
 
+/** Deletes at once, file and all, with Undo in the toast (§7.36). */
 function confirmDelete(cert: Certification) {
-  const what = cert.file
-    ? `"${cert.title}" and its attached file`
-    : `"${cert.title}"`;
-  if (window.confirm(`Delete ${what}? This can't be undone.`))
-    void certificationRepo.remove(cert.id);
+  void certificationRepo.removeWithUndo(cert.id);
 }
 
 /* ── Credential card ────────────────────────────────────────────────── */

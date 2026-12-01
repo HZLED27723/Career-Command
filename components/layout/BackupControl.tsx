@@ -192,7 +192,7 @@ export function BackupControl() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className={`flex w-full items-center gap-2 rounded-sm px-1 py-1 text-left font-mono text-[10px] uppercase tracking-widest transition-colors hover:text-accent max-md:min-h-11 max-md:justify-center ${
+        className={`flex w-full items-center gap-2 rounded-sm px-1 py-1 text-left font-mono text-[10px] uppercase tracking-widest transition-colors hover:text-accent max-md:min-h-11 ${
           isStale ? "text-warn" : "text-ink-faint"
         }`}
         title={
@@ -207,7 +207,7 @@ export function BackupControl() {
             <span className="absolute -right-0.5 -top-0.5 size-1.5 animate-pulse-soft rounded-full bg-warn" />
           )}
         </span>
-        <span className="max-md:hidden">Data &amp; backup</span>
+        <span>Data &amp; backup</span>
       </button>
 
       {open && (

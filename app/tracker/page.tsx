@@ -6,6 +6,7 @@ import { applicationRepo } from "@/lib/db";
 import { ApplicationDetail } from "@/components/tracker/ApplicationDetail";
 import { collectActions, parseLocalDate } from "@/lib/actions";
 import { CalendarExportButton } from "@/components/calendar/AddToCalendar";
+import { ScrollFade } from "@/components/ui/ScrollFade";
 import { seasonInfo, seasonOf, startSeason } from "@/lib/seasons";
 import type {
   Application,
@@ -275,8 +276,9 @@ export default function TrackerPage() {
       {/* ── Toolbar ─────────────────────────────────────────────────── */}
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {/* On a phone the four tracks don't fit: scroll inside the control
-            rather than pushing the whole page sideways. */}
-        <div className="flex max-w-full overflow-x-auto rounded-sm border border-edge bg-panel p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            rather than pushing the whole page sideways, with a fade on any
+            edge that has more behind it. */}
+        <ScrollFade className="flex max-w-full rounded-sm border border-edge bg-panel p-0.5">
           {(
             [
               { value: "all", label: "All tracks", dot: "" },
@@ -300,7 +302,7 @@ export default function TrackerPage() {
               {t.label}
             </button>
           ))}
-        </div>
+        </ScrollFade>
 
         <input
           value={search}
@@ -632,7 +634,7 @@ function Row({
       </td>
       <td className="text-center">
         <button
-          onClick={() => applicationRepo.remove(id)}
+          onClick={() => void applicationRepo.removeWithUndo(id)}
           title="Delete row"
           className="px-2 py-2 text-ink-faint opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         >
@@ -767,10 +769,7 @@ function PhoneCard({
           <ApplicationDetail app={app} commit={commit} />
           <div className="flex justify-end border-t border-edge px-4 py-2">
             <button
-              onClick={() => {
-                if (confirm(`Delete ${app.company || "this application"}? This can't be undone.`))
-                  void applicationRepo.remove(id);
-              }}
+              onClick={() => void applicationRepo.removeWithUndo(id)}
               className="min-h-11 px-2 text-xs text-ink-faint transition-colors hover:text-danger"
             >
               Delete application

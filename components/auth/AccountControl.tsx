@@ -67,14 +67,14 @@ export function AccountControl() {
 
   return (
     <div
-      className={`rounded-sm border bg-panel/60 px-2 py-1.5 max-md:px-1 ${
+      className={`rounded-sm border bg-panel/60 px-2 py-1.5 ${
         needsAction ? "border-warn/40" : "border-edge"
       }`}
     >
       <div className="flex items-center gap-1.5">
         <span className={`size-1.5 shrink-0 rounded-full ${dot}`} />
         <span
-          className="min-w-0 flex-1 truncate text-[11px] text-ink-muted max-md:hidden"
+          className="min-w-0 flex-1 truncate text-[11px] text-ink-muted"
           title={email}
         >
           {email}
@@ -87,21 +87,21 @@ export function AccountControl() {
               ? "Saves your pending changes, signs out and clears this device"
               : "Signs out and clears your records from this device"
           }
-          className="shrink-0 font-mono text-[10px] uppercase tracking-widest text-ink-faint transition-colors hover:text-danger disabled:opacity-50 max-md:hidden"
+          className="shrink-0 font-mono text-[10px] uppercase tracking-widest text-ink-faint transition-colors hover:text-danger disabled:opacity-50"
         >
           {signingOut ? "Saving…" : "Sign out"}
         </button>
       </div>
 
       <p
-        className={`mt-0.5 font-mono text-[10px] uppercase tracking-widest max-md:hidden ${tone}`}
+        className={`mt-0.5 font-mono text-[10px] uppercase tracking-widest ${tone}`}
         title={sync.detail}
       >
         {label}
       </p>
 
       {unsavedWarning && (
-        <div className="mt-1 max-md:hidden">
+        <div className="mt-1">
           <p className="text-[10px] leading-snug text-warn">
             Some changes haven&apos;t reached your account yet. Signing out now
             keeps them on this device so they aren&apos;t lost.
@@ -126,7 +126,7 @@ export function AccountControl() {
 
       {/* Status is conveyed in words, not only by the dot's colour. */}
       {needsAction && (
-        <div className="mt-1 max-md:hidden">
+        <div className="mt-1">
           <p className="text-[10px] leading-snug text-ink-muted">
             {sync.detail ??
               "Your changes are saved on this device but aren't reaching the cloud."}

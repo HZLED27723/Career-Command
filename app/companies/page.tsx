@@ -151,7 +151,7 @@ export default function CompaniesPage() {
               <p className="font-mono text-[10px] uppercase tracking-widest text-accent">
                 Employer Intel
               </p>
-              <h2 className="text-sm font-semibold">
+              <h2 data-page-title className="text-sm font-semibold">
                 Companies
                 <span className="ml-1.5 font-mono text-xs font-normal text-ink-faint">
                   {sorted.length}
@@ -271,7 +271,7 @@ export default function CompaniesPage() {
             company={selected}
             apps={apps ?? []}
             onDelete={async () => {
-              await companyRepo.remove(selected.id);
+              await companyRepo.removeWithUndo(selected.id);
               setSelectedId(null);
               setDetailOpenMobile(false);
             }}
@@ -399,7 +399,6 @@ function CompanyDetail({
 }) {
   const [draft, setDraft] = useState<Company>(company);
   const [research, setResearch] = useState<ResearchState>({ kind: "idle" });
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [open, setOpen] = useState<Set<TileKey>>(new Set());
   const [copied, setCopied] = useState(false);
   const pending = useRef<Partial<Company>>({});
@@ -1023,32 +1022,15 @@ function CompanyDetail({
         )}
       </div>
 
-      {/* Delete */}
+      {/* Delete — at once, with Undo in the toast instead of a confirm
+          step (§7.36). */}
       <div className="mt-6 flex justify-end">
-        {confirmDelete ? (
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-ink-muted">Delete this company?</span>
-            <button
-              onClick={onDelete}
-              className="rounded-sm bg-danger/15 px-2.5 py-1 font-medium text-danger transition-colors hover:bg-danger hover:text-bg"
-            >
-              Delete
-            </button>
-            <button
-              onClick={() => setConfirmDelete(false)}
-              className="px-2 py-1 text-ink-muted transition-colors hover:text-ink"
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <button
-            onClick={() => setConfirmDelete(true)}
-            className="flex items-center gap-1.5 text-xs text-ink-faint transition-colors hover:text-danger"
-          >
-            <TrashIcon /> Delete company
-          </button>
-        )}
+        <button
+          onClick={onDelete}
+          className="flex items-center gap-1.5 text-xs text-ink-faint transition-colors hover:text-danger"
+        >
+          <TrashIcon /> Delete company
+        </button>
       </div>
     </div>
   );

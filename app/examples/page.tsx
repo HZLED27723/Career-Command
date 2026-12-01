@@ -121,7 +121,7 @@ export default function ExamplesPage() {
           <p className="font-mono text-[10px] uppercase tracking-widest text-accent">
             Your evidence
           </p>
-          <h2 className="mt-0.5 text-xl font-semibold tracking-tight">Examples</h2>
+          <h2 data-page-title className="mt-0.5 text-xl font-semibold tracking-tight">Examples</h2>
           <p className="mt-1 max-w-xl text-xs leading-relaxed text-ink-muted">
             Write up a project or work situation once, then reuse it wherever it
             fits. Tag each one with the skills it demonstrates so you can find the
@@ -519,10 +519,7 @@ function StoryEditor({ item, showHeader = false }: { item: Achievement; showHead
 
       <div className="flex justify-end">
         <button
-          onClick={() => {
-            if (confirm(`Delete "${item.title}"? This can't be undone.`))
-              void achievementRepo.remove(item.id);
-          }}
+          onClick={() => void achievementRepo.removeWithUndo(item.id)}
           className="text-[11px] text-ink-faint transition-colors hover:text-danger"
         >
           Delete this example
