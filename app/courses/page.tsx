@@ -8,6 +8,8 @@ import { useTracks } from "@/lib/tracks";
 import { parseLocalDate } from "@/lib/actions";
 import { issuerKey, monogram, monogramColour, shrinkLogo } from "@/lib/credentials";
 import { formatDate } from "@/components/workspace/ShelfCard";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { PhoneTitle } from "@/components/ui/PhoneList";
 
 /** The learning queue, in display order: what you're on → what's next → done. */
 const SECTIONS: {
@@ -136,6 +138,8 @@ export default function CoursesPage() {
   const [draftProvider, setDraftProvider] = useState("");
   const [draftStatus, setDraftStatus] = useState<CourseStatus>("planned");
   const [openIds, setOpenIds] = useState<Set<number>>(new Set());
+  /** Phones: the "New course" sheet (§7.41). */
+  const [adding, setAdding] = useState(false);
 
   const toggle = (id: number) =>
     setOpenIds((prev) => {
@@ -186,6 +190,7 @@ export default function CoursesPage() {
     });
     setDraft("");
     setDraftProvider("");
+    setAdding(false);
   };
 
   /** Only the examples that match the tracks this person actually works in. */
@@ -211,13 +216,72 @@ export default function CoursesPage() {
 
   return (
     <div className="mx-auto max-w-4xl p-5">
+      {/* ── Phones (§7.41): large title, + opens the add sheet ───────── */}
+      <div className="mb-1">
+        <PhoneTitle
+          title="Courses"
+          sub={
+            total > 0
+              ? `${counts["in-progress"]} in progress · ${counts.planned} up next · ${counts.completed} done`
+              : "What you're learning, and what's next"
+          }
+          onAdd={() => setAdding(true)}
+          addLabel="New course"
+        />
+      </div>
+      <BottomSheet open={adding} onClose={() => setAdding(false)} label="New course">
+        <div className="px-5 pb-6">
+          <p className="text-[17px] font-semibold">New course</p>
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addCourse()}
+            placeholder="Intro to FEA"
+            aria-label="Course or certification"
+            className="mt-4 min-h-12 w-full rounded-xl border border-edge bg-bg px-3.5 text-base outline-none placeholder:text-ink-faint focus:border-accent-dim"
+          />
+          <input
+            value={draftProvider}
+            onChange={(e) => setDraftProvider(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addCourse()}
+            placeholder="Who runs it? Coursera, Engineers Australia"
+            aria-label="Company or association"
+            className="mt-2 min-h-12 w-full rounded-xl border border-edge bg-bg px-3.5 text-base outline-none placeholder:text-ink-faint focus:border-accent-dim"
+          />
+          <p className="mt-4 mb-2 text-xs tracking-wide text-ink-faint uppercase">Status</p>
+          <div className="flex flex-wrap gap-1.5">
+            {(["planned", "in-progress", "completed"] as CourseStatus[]).map((st) => (
+              <button
+                key={st}
+                onClick={() => setDraftStatus(st)}
+                aria-pressed={draftStatus === st}
+                className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+                  draftStatus === st
+                    ? "border-accent bg-accent font-medium text-bg"
+                    : "border-edge bg-surface text-ink-muted"
+                }`}
+              >
+                {STATUS_LABEL[st]}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => void addCourse()}
+            disabled={!draft.trim()}
+            className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-bg transition-colors active:bg-accent-strong disabled:opacity-40"
+          >
+            Add course
+          </button>
+        </div>
+      </BottomSheet>
+
       {/* ── Module header ───────────────────────────────────────────── */}
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3 max-md:hidden">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-widest text-accent">
             Learning
           </p>
-          <h2 data-page-title className="mt-0.5 text-xl font-semibold tracking-tight">
+          <h2 className="mt-0.5 text-xl font-semibold tracking-tight">
             Courses
           </h2>
           <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-muted">
@@ -233,7 +297,7 @@ export default function CoursesPage() {
       </div>
 
       {/* ── Add bar ─────────────────────────────────────────────────── */}
-      <div className="flex gap-2 max-sm:flex-col">
+      <div className="flex gap-2 max-md:hidden">
         <select
           value={draftStatus}
           onChange={(e) => setDraftStatus(e.target.value as CourseStatus)}
@@ -301,7 +365,13 @@ export default function CoursesPage() {
             const list = grouped.get(section.status) ?? [];
             return (
               <section key={section.status}>
-                <div className="mb-2 flex items-baseline gap-2">
+                {/* Phones (§7.41): the same small uppercase label + count as
+                    every other list; the description is desktop-only. */}
+                <div className="mb-1.5 flex items-baseline justify-between px-1 text-xs tracking-wide text-ink-faint uppercase md:hidden">
+                  <span>{section.label}</span>
+                  <span className="font-mono">{list.length}</span>
+                </div>
+                <div className="mb-2 flex items-baseline gap-2 max-md:hidden">
                   <span
                     className={`size-1.5 self-center rounded-full ${section.dot}`}
                   />

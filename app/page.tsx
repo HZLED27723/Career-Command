@@ -16,6 +16,7 @@ import {
 import { GettingStarted } from "@/components/onboarding/GettingStarted";
 import { NextActions } from "@/components/dashboard/NextActions";
 import { VaultCovers } from "@/components/dashboard/VaultCovers";
+import { PhoneDashboardBody, PhoneDashboardTop } from "@/components/dashboard/PhoneDashboard";
 import { collectActions } from "@/lib/actions";
 import { currentSeasonApps, seasonInfo } from "@/lib/seasons";
 import { isDrafted } from "@/lib/interview";
@@ -110,14 +111,14 @@ export default function DashboardPage() {
     // PageBackdrop in the layout, behind every page.
     <div className="relative min-h-full">
 
-      <div className="relative mx-auto max-w-6xl p-6">
+      <div className="relative mx-auto max-w-6xl p-6 max-md:px-5 max-md:pt-5">
         {/* ── Header ──────────────────────────────────────────────── */}
-        <div className="mb-8 flex items-end justify-between gap-4">
+        <div className="mb-8 flex items-end justify-between gap-4 max-md:hidden">
           <div>
             <p className="mb-1.5 bg-[linear-gradient(100deg,var(--color-accent)_30%,var(--color-accent-strong)_50%,var(--color-accent)_70%)] bg-clip-text font-mono text-[10px] uppercase tracking-[0.25em] text-transparent">
               <TodayLabel />
             </p>
-            <h2 data-page-title className="text-[26px] font-semibold tracking-tight">
+            <h2 className="text-[26px] font-semibold tracking-tight">
               <Greeting />
             </h2>
             <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>
@@ -130,11 +131,40 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <GettingStarted
-          hasDocument={(storedDocs ?? 0) > 0}
-          hasApplication={everApplied}
+        {/* Phones (§7.41): greeting, one hero strip, next three, rows. */}
+        <PhoneDashboardTop
+          today={<TodayLabel />}
+          greeting={<Greeting />}
+          subtitle={subtitle}
+          open={open}
+          interviews={interviews}
+          offers={offers}
+          seasonLabel={season && season.years.length > 1 ? String(season.current) : null}
         />
 
+        <div className="max-md:mt-5">
+          <GettingStarted
+            hasDocument={(storedDocs ?? 0) > 0}
+            hasApplication={everApplied}
+          />
+        </div>
+
+        <PhoneDashboardBody
+          actions={actions}
+          hasAnyApplication={everApplied}
+          summaries={{
+            "/workspace": `${storedDocs ?? 0} of 3`,
+            "/companies": companyCount ? String(companyCount) : "",
+            "/tracker": total ? `${total} this year` : "",
+            "/interview": questionCount ? `${answered} of ${questionCount} drafted` : "",
+            "/examples": exampleCount ? `${examplesDetailed} of ${exampleCount} ready` : "",
+            "/certifications": certCount ? String(certCount) : "",
+            "/skills": skills?.length ? `${skillsHave} current` : "",
+            "/courses": coursesQueued ? `${coursesQueued} to do` : coursesDone ? `${coursesDone} done` : "",
+          }}
+        />
+
+        <div className="max-md:hidden">
         <NextActions actions={actions} hasAnyRecords={everApplied} />
 
         {/* ── Bento grid ──────────────────────────────────────────── */}
@@ -399,6 +429,7 @@ export default function DashboardPage() {
               </p>
             </div>
           </Tile>
+        </div>
         </div>
       </div>
     </div>

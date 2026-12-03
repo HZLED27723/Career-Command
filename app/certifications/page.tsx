@@ -15,6 +15,8 @@ import {
   shrinkLogo,
 } from "@/lib/credentials";
 import { logoSrc, useLogosReady } from "@/lib/logoCache";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { ListSection, PhoneTitle } from "@/components/ui/PhoneList";
 import { formatDate } from "@/components/workspace/ShelfCard";
 import {
   QuickLook,
@@ -138,6 +140,8 @@ function Certifications() {
   const courses = useLiveQuery(() => courseRepo.list(), []);
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** Phones: the credential whose action sheet is open. */
+  const [sheetFor, setSheetFor] = useState<number | null>(null);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const viewingId = Number(searchParams.get("cert")) || null;
@@ -221,6 +225,7 @@ function Certifications() {
   }, [viewingId]);
 
   const viewing = viewingId ? sorted.find((c) => c.id === viewingId) : undefined;
+  const sheetCert = sheetFor !== null ? sorted.find((c) => c.id === sheetFor) : undefined;
   if (viewing?.file) {
     const source: QuickLookSource = isImage(viewing)
       ? { kind: "image", blob: viewing.file, fileName: viewing.fileName ?? "certificate" }
@@ -240,7 +245,7 @@ function Certifications() {
   if (!logosReady) return <div className="mx-auto max-w-5xl p-6" />;
 
   return (
-    <div className="mx-auto max-w-5xl p-6">
+    <div className="mx-auto max-w-5xl p-6 max-md:p-5">
       <input
         ref={inputRef}
         type="file"
@@ -252,13 +257,27 @@ function Certifications() {
         }}
       />
 
+      {/* ── Phones (§7.41): large title, + uploads ──────────────────── */}
+      <div className="mb-1">
+        <PhoneTitle
+          title="Certificates"
+          sub={
+            sorted.length > 0
+              ? `${sorted.length} logged · ${withProof} with proof`
+              : "Every certificate you earn, in one place"
+          }
+          onAdd={() => inputRef.current?.click()}
+          addLabel="Upload certificate"
+        />
+      </div>
+
       {/* ── Header ──────────────────────────────────────────────────── */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 max-md:hidden">
         <div>
           <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-accent">
             Credential Vault
           </p>
-          <h2 data-page-title className="text-xl font-semibold tracking-tight">
+          <h2 className="text-xl font-semibold tracking-tight">
             Certifications
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
@@ -278,7 +297,30 @@ function Certifications() {
       {sorted.length === 0 ? (
         <EmptyState onUpload={() => inputRef.current?.click()} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <>
+        {/* Phones: short rows, grouped; a row opens its actions in a sheet. */}
+        <div className="md:hidden">
+          {(
+            [
+              ["Needs proof", sorted.filter((c) => !c.file)],
+              ["With proof", sorted.filter((c) => c.file)],
+            ] as const
+          ).map(([label, list]) =>
+            list.length === 0 ? null : (
+              <ListSection key={label} label={label} trail={list.length}>
+                {list.map((cert) => (
+                  <PhoneCredentialRow
+                    key={cert.id}
+                    cert={cert}
+                    logo={logoFor(cert.issuer, cert.issuerLogo)}
+                    onOpen={() => setSheetFor(cert.id)}
+                  />
+                ))}
+              </ListSection>
+            ),
+          )}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 max-md:hidden">
           {sorted.map((cert) => (
             <CredentialCard
               key={cert.id}
@@ -294,7 +336,38 @@ function Certifications() {
             />
           ))}
         </div>
+        </>
       )}
+
+      {/* Phones: one credential's actions */}
+      <BottomSheet
+        open={sheetCert !== undefined}
+        onClose={() => setSheetFor(null)}
+        label={sheetCert ? sheetCert.title : "Certificate"}
+      >
+        {sheetCert && (
+          <CredentialActions
+            cert={sheetCert}
+            logo={logoFor(sheetCert.issuer, sheetCert.issuerLogo)}
+            onView={() => {
+              setSheetFor(null);
+              openProof(sheetCert.id);
+            }}
+            onAttach={() => {
+              setSheetFor(null);
+              attachProof(sheetCert);
+            }}
+            onEdit={() => {
+              setSheetFor(null);
+              setDraft(draftFromCert(sheetCert));
+            }}
+            onDelete={() => {
+              setSheetFor(null);
+              confirmDelete(sheetCert);
+            }}
+          />
+        )}
+      </BottomSheet>
 
       {draft && (
         <EditModal
@@ -466,6 +539,128 @@ function CredentialCard({
       </div>
       </div>
     </article>
+  );
+}
+
+/** Phones (§7.41): logo, title, issuer · date, and a "No proof" tag. */
+function PhoneCredentialRow({
+  cert,
+  logo,
+  onOpen,
+}: {
+  cert: Certification;
+  logo?: Blob;
+  onOpen: () => void;
+}) {
+  const issued = formatIssued(cert.issuedDate);
+  return (
+    <li>
+      <button
+        onClick={onOpen}
+        className="flex min-h-16 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors active:bg-raised"
+      >
+        <SmallIssuerTile issuer={cert.issuer} logo={logo} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px]">{cert.title}</span>
+          <span className="mt-0.5 block truncate text-xs text-ink-muted">
+            {[cert.issuer, issued ?? "Undated"].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        {!cert.file && (
+          <span className="shrink-0 rounded-full bg-warn/10 px-2 py-0.5 text-[11px] text-warn">No proof</span>
+        )}
+        <svg viewBox="0 0 24 24" aria-hidden className="size-4 shrink-0 fill-none stroke-ink-faint" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+    </li>
+  );
+}
+
+function SmallIssuerTile({ issuer, logo, size = "size-10" }: { issuer: string; logo?: Blob; size?: string }) {
+  const url = logoSrc(issuer, logo);
+  return (
+    <span
+      aria-hidden
+      className={`relative grid ${size} shrink-0 place-items-center overflow-hidden rounded-lg ring-1 ring-edge-strong`}
+      style={url ? undefined : { backgroundColor: monogramColour(issuer) }}
+    >
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a local Blob URL
+        <img src={url} alt="" decoding="sync" className="absolute inset-0 size-full bg-paper object-cover" />
+      ) : (
+        <span className="font-mono text-xs font-semibold text-mist">{monogram(issuer)}</span>
+      )}
+    </span>
+  );
+}
+
+/** The phone action sheet: one primary action, then the rest. */
+function CredentialActions({
+  cert,
+  logo,
+  onView,
+  onAttach,
+  onEdit,
+  onDelete,
+}: {
+  cert: Certification;
+  logo?: Blob;
+  onView: () => void;
+  onAttach: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const hasProof = Boolean(cert.file);
+  const issued = formatIssued(cert.issuedDate);
+  const verify = safeUrl(cert.url);
+  const secondary =
+    "flex min-h-12 items-center justify-center rounded-xl border border-edge-strong text-sm font-medium transition-colors active:bg-raised";
+  return (
+    <div className="px-5 pb-6">
+      <div className="flex items-center gap-3.5">
+        <SmallIssuerTile issuer={cert.issuer} logo={logo} size="size-14" />
+        <div className="min-w-0">
+          <p className="text-[17px] leading-snug font-semibold">{cert.title}</p>
+          <p className="mt-0.5 text-sm text-ink-muted">
+            {[TYPE_LABEL[typeOf(cert)], cert.issuer].filter(Boolean).join(" · ")}
+          </p>
+          <p className="mt-0.5 text-xs text-ink-faint">
+            {issued ? `Issued ${issued}` : "Undated"}
+            {cert.expiresDate && (
+              <>
+                {" · "}
+                <ExpiryLabel value={cert.expiresDate} />
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+      <button
+        onClick={hasProof ? onView : onAttach}
+        className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-bg transition-colors active:bg-accent-strong"
+      >
+        {hasProof ? "Show credential" : "Attach proof"}
+      </button>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        {verify && (
+          <a href={verify} target="_blank" rel="noopener noreferrer" className={secondary}>
+            Verify ↗
+          </a>
+        )}
+        {hasProof && (
+          <button onClick={() => downloadCert(cert)} className={secondary}>
+            Download
+          </button>
+        )}
+        <button onClick={onEdit} className={secondary}>
+          Edit
+        </button>
+        <button onClick={onDelete} className={`${secondary} text-danger`}>
+          Delete
+        </button>
+      </div>
+    </div>
   );
 }
 

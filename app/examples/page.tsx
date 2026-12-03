@@ -11,6 +11,8 @@ import {
 import { useLiveQuery } from "dexie-react-hooks";
 import { achievementRepo } from "@/lib/db";
 import type { Achievement } from "@/lib/types";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { ChipRow, PhoneTitle } from "@/components/ui/PhoneList";
 
 /**
  * The examples bank: things you've actually done, written down once and reused
@@ -131,6 +133,8 @@ export default function ExamplesPage() {
   const [draftContext, setDraftContext] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
+  /** Phones: the "New story" sheet (§7.41). */
+  const [adding, setAdding] = useState(false);
 
   const allTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -165,6 +169,7 @@ export default function ExamplesPage() {
     });
     setDraft("");
     setDraftContext("");
+    setAdding(false);
     setTagFilter(null);
     setSelectedId(id);
   };
@@ -189,13 +194,56 @@ export default function ExamplesPage() {
 
   return (
     <div className="mx-auto max-w-[1600px] p-5 lg:px-8">
+      {/* ── Phones (§7.41): large title, + opens the add sheet ───────── */}
+      <PhoneTitle
+        title="Examples"
+        sub={
+          total > 0
+            ? `${total} ${total === 1 ? "story" : "stories"} · ${ready} ready to tell`
+            : "Stories you can tell in any interview"
+        }
+        onAdd={() => setAdding(true)}
+        addLabel="New story"
+      />
+      <BottomSheet open={adding} onClose={() => setAdding(false)} label="New story">
+        <div className="px-5 pb-6">
+          <p className="text-[17px] font-semibold">New story</p>
+          <p className="mt-1 text-sm text-ink-muted">
+            Name it now; you&apos;ll write it one part at a time.
+          </p>
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && add()}
+            placeholder="Cut wing-box mass by 12%"
+            aria-label="What did you do?"
+            className="mt-4 min-h-12 w-full rounded-xl border border-edge bg-bg px-3.5 text-base outline-none placeholder:text-ink-faint focus:border-accent-dim"
+          />
+          <input
+            value={draftContext}
+            onChange={(e) => setDraftContext(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && add()}
+            placeholder="Where? Job, unit, club"
+            aria-label="Where it happened"
+            className="mt-2 min-h-12 w-full rounded-xl border border-edge bg-bg px-3.5 text-base outline-none placeholder:text-ink-faint focus:border-accent-dim"
+          />
+          <button
+            onClick={() => void add()}
+            disabled={!draft.trim()}
+            className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-bg transition-colors active:bg-accent-strong disabled:opacity-40"
+          >
+            Add story
+          </button>
+        </div>
+      </BottomSheet>
+
       {/* ── Header ────────────────────────────────────────────────── */}
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 max-md:hidden">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-widest text-accent">
             Your evidence
           </p>
-          <h2 data-page-title className="mt-0.5 text-2xl font-semibold tracking-tight">
+          <h2 className="mt-0.5 text-2xl font-semibold tracking-tight">
             Examples
           </h2>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-ink-muted">
@@ -222,7 +270,7 @@ export default function ExamplesPage() {
       </div>
 
       {/* ── New story ─────────────────────────────────────────────── */}
-      <div className="flex items-stretch overflow-hidden rounded-xl border border-edge bg-panel transition-colors focus-within:border-accent-dim max-sm:flex-col">
+      <div className="flex items-stretch overflow-hidden rounded-xl border border-edge bg-panel transition-colors focus-within:border-accent-dim max-md:hidden">
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -253,7 +301,19 @@ export default function ExamplesPage() {
 
       {/* ── Skill filter ──────────────────────────────────────────── */}
       {allTags.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        <ChipRow
+          label="Filter by skill"
+          className="mt-4 md:hidden"
+          value={tagFilter ?? ""}
+          onChange={(v) => setTagFilter(v === "" ? null : v)}
+          options={[
+            { value: "", label: "All", count: total },
+            ...allTags.map(([tag, n]) => ({ value: tag, label: tag, count: n })),
+          ]}
+        />
+      )}
+      {allTags.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-1.5 max-md:hidden">
           <TagChip active={tagFilter === null} onClick={() => setTagFilter(null)}>
             All · {total}
           </TagChip>

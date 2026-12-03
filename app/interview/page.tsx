@@ -16,10 +16,13 @@ import {
   STAR_LABELS,
   STARTER_QUESTIONS,
   filledCount,
+  isDrafted,
   promptsFor,
   type StarField,
 } from "@/lib/interview";
 import type { InterviewEntry, QuestionCategory } from "@/lib/types";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { ChipRow, PhoneTitle } from "@/components/ui/PhoneList";
 
 /**
  * The question bank. Every question gets four STAR fields (§7.17), each saved
@@ -88,6 +91,8 @@ export default function InterviewPage() {
   const [draft, setDraft] = useState("");
   const [draftCategory, setDraftCategory] =
     useState<QuestionCategory>("behavioral");
+  /** Phones: the "New question" sheet (§7.41). */
+  const [adding, setAdding] = useState(false);
 
   const grouped = useMemo(() => {
     const byCategory = new Map<QuestionCategory, InterviewEntry[]>(
@@ -112,6 +117,7 @@ export default function InterviewPage() {
     if (!question) return;
     const id = await questionRepo.add({ question, category: draftCategory });
     setDraft("");
+    setAdding(false);
     if (filter !== "all" && filter !== draftCategory) setFilter("all");
     setSelectedId(id);
   };
@@ -126,11 +132,24 @@ export default function InterviewPage() {
     );
 
   const total = questions?.length ?? 0;
+  const drafted = questions?.filter(isDrafted).length ?? 0;
 
   return (
     <div className="mx-auto max-w-6xl p-5">
+      {/* ── Phones (§7.41): large title, + opens the add sheet ───────── */}
+      <PhoneTitle
+        title="Interview prep"
+        sub={
+          total > 0
+            ? `${total} question${total === 1 ? "" : "s"} · ${drafted} drafted`
+            : "Practise your answers before the day"
+        }
+        onAdd={() => setAdding(true)}
+        addLabel="New question"
+      />
+
       {/* ── Add bar ─────────────────────────────────────────────────── */}
-      <div className="flex gap-2 max-sm:flex-col">
+      <div className="flex gap-2 max-md:hidden">
         <select
           value={draftCategory}
           onChange={(e) =>
@@ -162,8 +181,63 @@ export default function InterviewPage() {
         </button>
       </div>
 
+      <BottomSheet open={adding} onClose={() => setAdding(false)} label="New question">
+        <div className="px-5 pb-6">
+          <p className="text-[17px] font-semibold">New question</p>
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={3}
+            placeholder="What would you do if a deadline slipped?"
+            aria-label="New question"
+            className="mt-3 w-full resize-none rounded-xl border border-edge bg-bg px-3.5 py-3 text-base outline-none placeholder:text-ink-faint focus:border-accent-dim"
+          />
+          <p className="mt-4 mb-2 text-xs tracking-wide text-ink-faint uppercase">Kind of question</p>
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c}
+                onClick={() => setDraftCategory(c)}
+                aria-pressed={draftCategory === c}
+                className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+                  draftCategory === c
+                    ? "border-accent bg-accent font-medium text-bg"
+                    : "border-edge bg-surface text-ink-muted"
+                }`}
+              >
+                {CATEGORY_META[c].label}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => void addQuestion()}
+            disabled={!draft.trim()}
+            className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-bg transition-colors active:bg-accent-strong disabled:opacity-40"
+          >
+            Add question
+          </button>
+        </div>
+      </BottomSheet>
+
       {/* ── Category filter chips ───────────────────────────────────── */}
-      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+      {total > 0 && (
+        <ChipRow
+          label="Filter by category"
+          className="mt-4 md:hidden"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all" as const, label: "All", count: total },
+            ...CATEGORIES.map((c) => ({
+              value: c,
+              label: CATEGORY_META[c].label,
+              count: grouped.get(c)?.length ?? 0,
+              dot: CATEGORY_META[c].dot,
+            })),
+          ]}
+        />
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-1.5 max-md:hidden">
         <FilterChip
           label={`All · ${total}`}
           active={filter === "all"}
@@ -186,8 +260,9 @@ export default function InterviewPage() {
             Question bank is empty
           </p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">
-            Add your own above, or start from a bank of common questions for
-            both tracks.
+            Add your own<span className="max-md:hidden"> above</span>
+            <span className="md:hidden"> with +</span>, or start from a bank of
+            common questions for both tracks.
           </p>
           <button
             onClick={() => void loadStarters()}
@@ -205,7 +280,12 @@ export default function InterviewPage() {
               if (list.length === 0 && filter === "all") return null;
               return (
                 <section key={category} aria-label={CATEGORY_META[category].label}>
-                  <div className="mb-2 flex items-baseline gap-2">
+                  {/* Phones (§7.41): small uppercase label + count, like every list */}
+                  <div className="mb-1.5 flex items-baseline justify-between px-1 text-xs tracking-wide text-ink-faint uppercase md:hidden">
+                    <span>{CATEGORY_META[category].label}</span>
+                    <span className="font-mono">{list.length}</span>
+                  </div>
+                  <div className="mb-2 flex items-baseline gap-2 max-md:hidden">
                     <span
                       className={`size-1.5 self-center rounded-full ${CATEGORY_META[category].dot}`}
                     />
@@ -216,7 +296,7 @@ export default function InterviewPage() {
                       {list.length} · {CATEGORY_META[category].hint}
                     </span>
                   </div>
-                  <div className="divide-y divide-edge overflow-hidden rounded-md border border-edge bg-surface">
+                  <div className="divide-y divide-edge overflow-hidden rounded-md border border-edge bg-surface max-md:rounded-xl">
                     {list.length === 0 ? (
                       <p className="px-4 py-6 text-center text-xs text-ink-faint">
                         Nothing here yet.

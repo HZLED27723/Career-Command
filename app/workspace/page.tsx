@@ -594,7 +594,14 @@ function Vault() {
       />
 
       {/* ── Shelf header ────────────────────────────────────────────── */}
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 max-md:justify-end">
+      {/* Phones (§7.41): each card carries its own Import, so the shelf-wide
+          menu only shows when it has something the cards don't — the owner's
+          one-time template import. One primary action per card, not four. */}
+      <div
+        className={`mb-4 flex flex-wrap items-end justify-between gap-3 max-md:justify-end ${
+          isOwner && loaded && missing.length > 0 ? "" : "max-md:hidden"
+        }`}
+      >
         {/* Phones: the large title and its blurb already say this. */}
         <div className="max-md:hidden">
           <p className="font-mono text-[10px] uppercase tracking-widest text-accent">
@@ -734,7 +741,14 @@ function Vault() {
         </div>
       )}
 
-      <p className="mt-5 font-mono text-[10px] text-ink-faint">
+      {/* The keyboard tip means nothing on a phone. */}
+      <p className={`mt-5 font-mono text-[10px] text-ink-faint ${
+        isWordFile(files.cv?.type, files.cv?.name) ||
+        isWordFile(files.visual?.type, files.visual?.name) ||
+        isWordFile(files.cover?.type, files.cover?.name)
+          ? ""
+          : "max-md:hidden"
+      }`}>
         {isWordFile(files.cv?.type, files.cv?.name) ||
         isWordFile(files.visual?.type, files.visual?.name) ||
         isWordFile(files.cover?.type, files.cover?.name)

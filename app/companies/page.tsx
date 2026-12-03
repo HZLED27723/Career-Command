@@ -17,6 +17,7 @@ import {
   ResearchNotSetupError,
 } from "@/lib/research";
 import { monogram, monogramColour } from "@/lib/credentials";
+import { ListRow, ListSection, PhoneTitle } from "@/components/ui/PhoneList";
 
 const TRACKS: { value: RoleTrack; label: string; dot: string; text: string }[] =
   [
@@ -145,13 +146,24 @@ export default function CompaniesPage() {
           detailOpenMobile ? "max-lg:hidden" : ""
         }`}
       >
-        <div className="shrink-0 border-b border-edge p-3">
-          <div className="mb-2 flex items-center justify-between">
+        <div className="shrink-0 border-b border-edge p-3 max-md:border-0 max-md:px-5 max-md:pt-5 max-md:pb-0">
+          {/* Phones (§7.41): large title with a count line and a round + */}
+          <PhoneTitle
+            title="Companies"
+            sub={
+              sorted.length > 0
+                ? `${sorted.length} on your list · ${sorted.filter((c) => c.priority === "dream" || c.priority === "target" || !c.priority).length} dream or target`
+                : "Employers worth knowing before you apply"
+            }
+            onAdd={startDraft}
+            addLabel="Add a company"
+          />
+          <div className="mb-2 flex items-center justify-between max-md:hidden">
             <div>
               <p className="font-mono text-[10px] uppercase tracking-widest text-accent">
                 Employer Intel
               </p>
-              <h2 data-page-title className="text-sm font-semibold">
+              <h2 className="text-sm font-semibold">
                 Companies
                 <span className="ml-1.5 font-mono text-xs font-normal text-ink-faint">
                   {sorted.length}
@@ -169,7 +181,7 @@ export default function CompaniesPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search companies…"
-            className="w-full rounded-sm border border-edge bg-panel px-2.5 py-1.5 text-xs outline-none transition-colors placeholder:text-ink-faint focus:border-accent-dim"
+            className="w-full rounded-sm border border-edge bg-panel px-2.5 py-1.5 text-xs outline-none transition-colors placeholder:text-ink-faint focus:border-accent-dim max-md:mt-4 max-md:rounded-xl max-md:border-0 max-md:bg-raised max-md:px-3.5 max-md:py-2.5"
           />
         </div>
 
@@ -230,7 +242,55 @@ export default function CompaniesPage() {
           </form>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        {/* Phones: grouped by priority, as plain rows (§7.41) */}
+        {filtered.length > 0 && (
+          <div className="px-5 pb-6 md:hidden">
+            {PRIORITIES.map((p) => {
+              const list = filtered.filter((c) => (c.priority ?? "target") === p.value);
+              if (list.length === 0) return null;
+              return (
+                <ListSection key={p.value} label={p.label} trail={list.length}>
+                  {list.map((c) => {
+                    const n =
+                      apps?.filter(
+                        (a) => a.company.trim().toLowerCase() === c.name.trim().toLowerCase(),
+                      ).length ?? 0;
+                    return (
+                      <ListRow
+                        key={c.id}
+                        onClick={() => open(c.id)}
+                        lead={
+                          <span
+                            aria-hidden
+                            className="grid size-10 shrink-0 place-items-center rounded-lg font-mono text-xs font-semibold text-mist"
+                            style={{ backgroundColor: monogramColour(c.name) }}
+                          >
+                            {monogram(c.name)}
+                          </span>
+                        }
+                        title={c.name || "Untitled"}
+                        sub={
+                          c.tagline?.trim() ||
+                          (c.industries ?? []).slice(0, 2).join(" · ") ||
+                          "Not researched yet"
+                        }
+                        trail={
+                          n > 0 ? (
+                            <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-[11px] text-ink-muted">
+                              {n} app{n > 1 ? "s" : ""}
+                            </span>
+                          ) : undefined
+                        }
+                      />
+                    );
+                  })}
+                </ListSection>
+              );
+            })}
+          </div>
+        )}
+
+        <div className={`min-h-0 flex-1 overflow-y-auto p-2 ${filtered.length > 0 ? "max-md:hidden" : ""}`}>
           {sorted.length === 0 ? (
             <ListEmpty onAdd={startDraft} />
           ) : filtered.length === 0 ? (

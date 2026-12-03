@@ -15,6 +15,9 @@ type TitleEntry = {
   /** The page opens with its own big heading (marked data-page-title), so
    *  phones show no LargeTitle above it. */
   ownHeading?: boolean;
+  /** The phone's large title, when it differs (§7.41); the collapsed top
+   *  bar uses it too, so the two always say the same thing. */
+  phoneTitle?: string;
 };
 
 const TITLES: Record<string, TitleEntry> = {
@@ -31,10 +34,14 @@ const TITLES: Record<string, TitleEntry> = {
   "/tracker": {
     title: "Applications",
     blurb: "Every application and where it stands",
+    ownHeading: true,
+    phoneTitle: "Tracker",
   },
   "/interview": {
     title: "Interview Prep",
     blurb: "Practise your answers before the day",
+    ownHeading: true,
+    phoneTitle: "Interview prep",
   },
   "/examples": {
     title: "Examples",
@@ -45,6 +52,7 @@ const TITLES: Record<string, TitleEntry> = {
     title: "Certifications",
     blurb: "Your credentials and the proof behind them",
     ownHeading: true,
+    phoneTitle: "Certificates",
   },
   "/skills": {
     title: "Skills",
@@ -83,7 +91,14 @@ export function TopBar({ collapsed = true }: { collapsed?: boolean }) {
             collapsed ? "" : "max-md:opacity-0"
           }`}
         >
-          {entry.title}
+          {entry.phoneTitle ? (
+            <>
+              <span className="max-md:hidden">{entry.title}</span>
+              <span className="md:hidden">{entry.phoneTitle}</span>
+            </>
+          ) : (
+            entry.title
+          )}
         </h1>
         {/* Phones show the blurb under the large title instead. */}
         <p className="text-[11px] text-ink-muted max-md:hidden">

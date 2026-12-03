@@ -7,6 +7,7 @@ import { ApplicationDetail } from "@/components/tracker/ApplicationDetail";
 import { collectActions, parseLocalDate } from "@/lib/actions";
 import { CalendarExportButton } from "@/components/calendar/AddToCalendar";
 import { ScrollFade } from "@/components/ui/ScrollFade";
+import { ChipRow, PhoneTitle } from "@/components/ui/PhoneList";
 import { seasonInfo, seasonOf, startSeason } from "@/lib/seasons";
 import type {
   Application,
@@ -113,6 +114,15 @@ const SAMPLE_ROWS: Parameters<typeof applicationRepo.add>[0][] = [
   },
 ];
 
+/** Phone list order: what needs you first, closed-out last (§7.41). */
+const PHONE_GROUPS: ApplicationStatus[] = [
+  "interview-scheduled",
+  "offer-extended",
+  "applied",
+  "draft",
+  "rejected",
+];
+
 export default function TrackerPage() {
   const allApps = useLiveQuery(() => applicationRepo.list(), []);
 
@@ -215,6 +225,14 @@ export default function TrackerPage() {
     // Desktop: fills the screen and the grid scrolls inside it. Phones: the
     // page scrolls normally and the grid becomes a list of cards.
     <div className="mx-auto flex max-w-6xl flex-col gap-4 p-5 md:h-full">
+      {/* ── Phones (§7.41): large title, + adds an application ──────── */}
+      <PhoneTitle
+        title="Tracker"
+        sub={`${season}${isArchive ? " archive" : ""} · ${total} application${total === 1 ? "" : "s"}`}
+        onAdd={() => void addRow()}
+        addLabel="New application"
+      />
+
       {/* ── Season switcher ─────────────────────────────────────────── */}
       <SeasonBar
         years={seasons.years}
@@ -237,8 +255,27 @@ export default function TrackerPage() {
         onConfirmStart={() => void beginNextSeason()}
       />
 
+      {/* ── Phones: the status cards become filter chips with counts ── */}
+      {total > 0 && (
+        <ChipRow
+          label="Filter by status"
+          className="md:hidden"
+          value={statusFilter ?? "all"}
+          onChange={(v) => setStatusFilter(v === "all" ? null : v)}
+          options={[
+            { value: "all" as const, label: "All", count: total },
+            ...STATUSES.filter((s) => counts[s] > 0).map((s) => ({
+              value: s,
+              label: statusMeta(s).label,
+              count: counts[s],
+              dot: statusMeta(s).dot,
+            })),
+          ]}
+        />
+      )}
+
       {/* ── Dashboard strip ─────────────────────────────────────────── */}
-      <div className="grid shrink-0 grid-cols-6 gap-2 max-lg:grid-cols-3">
+      <div className="grid shrink-0 grid-cols-6 gap-2 max-lg:grid-cols-3 max-md:hidden">
         <StatCard
           label="Pipeline"
           value={total}
@@ -311,7 +348,7 @@ export default function TrackerPage() {
           className="w-64 rounded-sm border border-edge bg-panel px-3 py-1.5 text-xs outline-none placeholder:text-ink-faint focus:border-accent-dim max-md:min-h-11 max-md:w-full"
         />
 
-        <div className="ml-auto flex gap-2 max-md:w-full">
+        <div className="ml-auto flex gap-2 max-md:hidden">
           <CalendarExportButton
             actions={calendarActions}
             label="Calendar"
@@ -341,14 +378,32 @@ export default function TrackerPage() {
             No applications match the current filters.
           </p>
         ) : (
-          rows.map((app) => (
-            <PhoneCard
-              key={app.id}
-              app={app}
-              expanded={expanded.has(app.id)}
-              onToggleExpand={() => toggleExpand(app.id)}
-            />
-          ))
+          // Grouped by stage, most urgent first, each under a small label.
+          PHONE_GROUPS.map((status, i) => {
+            // A row with an unknown status (a hand-edited backup) joins the
+            // last group rather than vanishing (§7.14: one bad row mustn't hide).
+            const last = i === PHONE_GROUPS.length - 1;
+            const group = rows.filter(
+              (a) => a.status === status || (last && !PHONE_GROUPS.includes(a.status)),
+            );
+            if (group.length === 0) return null;
+            return (
+              <section key={status} className="flex flex-col gap-2">
+                <div className="mt-2 flex items-baseline justify-between px-1 text-xs tracking-wide text-ink-faint uppercase">
+                  <span>{statusMeta(status).label}</span>
+                  <span className="font-mono">{group.length}</span>
+                </div>
+                {group.map((app) => (
+                  <PhoneCard
+                    key={app.id}
+                    app={app}
+                    expanded={expanded.has(app.id)}
+                    onToggleExpand={() => toggleExpand(app.id)}
+                  />
+                ))}
+              </section>
+            );
+          })
         )}
       </div>
 
@@ -939,7 +994,7 @@ function SeasonBar({
             ))}
           </div>
         ) : (
-          <p className="font-mono text-[10px] uppercase tracking-widest text-ink-faint">
+          <p className="font-mono text-[10px] uppercase tracking-widest text-ink-faint max-md:hidden">
             {current} tracker
           </p>
         )}
