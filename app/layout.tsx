@@ -37,7 +37,10 @@ export const metadata: Metadata = {
     icon: "/icon.svg",
     // iOS wants a PNG and applies its own mask + shadow, so this one is a
     // full-bleed square (brand guidelines §03).
-    apple: "/apple-touch-icon.png",
+    // ?v=2: the old file was a blank black square (2026-12-03); a new URL
+    // stops browsers reusing it. iOS still keeps whatever icon it saved when
+    // the app was added — re-add to the Home Screen to pick this up.
+    apple: "/apple-touch-icon.png?v=2",
   },
 };
 

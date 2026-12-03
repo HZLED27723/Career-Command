@@ -13,5 +13,16 @@ export default function Template({
   children: React.ReactNode;
 }) {
   // `relative` keeps the page above the layout's PageBackdrop.
-  return <div className="relative h-full md:animate-page-enter">{children}</div>;
+  //
+  // Phones: grow with the page (min-h-full, not h-full). A wrapper pinned to
+  // the screen's height let long pages overflow it, and a scroll container's
+  // bottom padding only follows its own children's boxes — so <main>'s
+  // tab-bar clearance was skipped and the last ~2 tiles stayed under the tab
+  // bar (2026-12-03). Desktop keeps h-full: the Tracker, Companies and Vault
+  // fill the screen with h-full children.
+  return (
+    <div className="relative h-full md:animate-page-enter max-md:h-auto max-md:min-h-full">
+      {children}
+    </div>
+  );
 }

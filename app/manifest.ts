@@ -13,8 +13,11 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#0b0e0d",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
-      // Maskable wants a full-bleed square — the platform applies its own mask.
-      { src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png", purpose: "maskable" },
+      // Full-bleed Pine squares with the Mark (rendered from icon.svg's arcs);
+      // the platform applies its own rounded mask, so no transparent corners.
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }
