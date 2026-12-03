@@ -47,6 +47,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // iOS zooms in when a field is focused and never zooms back out; this
+  // stops that. iOS ignores it for pinch-zoom (since iOS 10), so people
+  // can still zoom by hand — it isn't an accessibility lock (2026-12-03).
+  maximumScale: 1,
   // Paint edge to edge; bars pad themselves with env(safe-area-inset-*).
   // Without this every env() inset is 0 (mobile-native skill §7).
   viewportFit: "cover",
@@ -77,8 +81,13 @@ const THEME_BOOT = `try{if(localStorage.getItem("cc-theme")==="light"){document.
  * running the installed app; anywhere else, or if Apple fixes the bug, the gap
  * is 0 and nothing changes. A gap of 100px or more is a keyboard or a
  * window, not this bug, and is ignored.
+ *
+ * Measured again on load, pageshow, return to the app and a few times in the
+ * first 1.5 s: a fresh Home Screen launch can report the full height at the
+ * very first moment and only shrink afterwards, with no resize event — which
+ * left the gap at 0 and the tab bar floating (2026-12-03).
  */
-const VIEWPORT_BOOT = `try{if(navigator.standalone===true&&/iPhone/.test(navigator.userAgent)){var r=document.documentElement,f=function(){var p=innerHeight>=innerWidth,full=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),g=full-innerHeight;r.style.setProperty("--sb-gap",(g>0&&g<100?g:0)+"px")};f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,350)})}}catch(e){}`;
+const VIEWPORT_BOOT = `try{if(navigator.standalone===true&&/iPhone/.test(navigator.userAgent)){var r=document.documentElement,f=function(){var p=innerHeight>=innerWidth,full=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),g=full-innerHeight;r.style.setProperty("--sb-gap",(g>0&&g<100?g:0)+"px")};f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,350)});addEventListener("load",f);addEventListener("pageshow",f);document.addEventListener("visibilitychange",function(){if(!document.hidden)f()});[150,600,1500].forEach(function(t){setTimeout(f,t)})}}catch(e){}`;
 
 export default function RootLayout({
   children,

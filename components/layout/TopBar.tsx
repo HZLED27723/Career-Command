@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { LogoTile } from "@/components/brand/Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 /**
  * Page heading. The second line says what the page is FOR, in the user's
@@ -105,6 +106,8 @@ export function TopBar({ collapsed = true }: { collapsed?: boolean }) {
           {entry.blurb}
         </p>
       </div>
+      {/* Light / dark, as a symbol, top right (owner's ask, 2026-12-03). */}
+      <ThemeToggle variant="icon" />
     </header>
   );
 }

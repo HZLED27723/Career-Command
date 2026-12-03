@@ -238,6 +238,12 @@ body {
      pull-to-refresh behind it. */
   overscroll-behavior: none;
 }
+html {
+  /* No double-tap zoom anywhere: two quick taps on a page (not a button)
+     zoomed in on the owner's iPhone (2026-12-03). touch-action applies to
+     every descendant, and still allows scrolling and pinch-zoom. */
+  touch-action: manipulation;
+}
 button,
 a,
 [role="button"],

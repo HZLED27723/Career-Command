@@ -52,7 +52,11 @@ export function TabBar() {
         // Solid, not frosted: on the owner's iPhone the blur smeared a dark
         // band along the bottom edge. Pinned below the page by the iPhone
         // Home Screen shortfall (--sb-gap, layout.tsx) so it reaches the glass.
-        className="fixed inset-x-0 z-30 border-t border-edge bg-surface pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
+        // The after: block carries the bar's colour 160px further down: when a
+        // launch measures no shortfall (seen 2026-12-03 after re-adding the
+        // app) the bar still reads as touching the bottom, never floating
+        // above a strip of page. Off-screen whenever the bar is already there.
+        className="fixed inset-x-0 z-30 border-t border-edge bg-surface pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-40 after:bg-surface md:hidden"
         style={{ bottom: "calc(0px - var(--sb-gap))" }}
       >
         <ScrollFade
