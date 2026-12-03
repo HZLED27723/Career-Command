@@ -9,7 +9,7 @@ import { parseLocalDate } from "@/lib/actions";
 import { issuerKey, monogram, monogramColour, shrinkLogo } from "@/lib/credentials";
 import { formatDate } from "@/components/workspace/ShelfCard";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { PhoneTitle } from "@/components/ui/PhoneList";
+import { Chevron, PhoneTitle } from "@/components/ui/PhoneList";
 
 /** The learning queue, in display order: what you're on → what's next → done. */
 const SECTIONS: {
@@ -140,6 +140,9 @@ export default function CoursesPage() {
   const [openIds, setOpenIds] = useState<Set<number>>(new Set());
   /** Phones: the "New course" sheet (§7.41). */
   const [adding, setAdding] = useState(false);
+  /** Phones: the course whose detail sheet is open (§7.42). */
+  const [sheetFor, setSheetFor] = useState<number | null>(null);
+  const sheetCourse = sheetFor !== null ? courses?.find((c) => c.id === sheetFor) : undefined;
 
   const toggle = (id: number) =>
     setOpenIds((prev) => {
@@ -364,7 +367,12 @@ export default function CoursesPage() {
           {SECTIONS.map((section) => {
             const list = grouped.get(section.status) ?? [];
             return (
-              <section key={section.status}>
+              <section
+                key={section.status}
+                // Phones skip empty "In progress" / "Completed" groups; an
+                // empty "Up next" stays as the invitation to add one.
+                className={list.length === 0 && section.status !== "planned" ? "max-md:hidden" : ""}
+              >
                 {/* Phones (§7.41): the same small uppercase label + count as
                     every other list; the description is desktop-only. */}
                 <div className="mb-1.5 flex items-baseline justify-between px-1 text-xs tracking-wide text-ink-faint uppercase md:hidden">
@@ -380,7 +388,30 @@ export default function CoursesPage() {
                     {list.length} · {section.hint}
                   </span>
                 </div>
-                <div className="divide-y divide-edge overflow-hidden rounded-md border border-edge bg-surface">
+                {/* Phones (§7.42): one clean row per course; tap for details */}
+                <div className="overflow-hidden rounded-xl border border-edge bg-surface md:hidden">
+                  {list.length === 0 ? (
+                    <p className="px-4 py-5 text-center text-sm text-ink-faint">
+                      Nothing queued. Tap + to add what you want to learn next.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-edge">
+                      {list.map((c) => (
+                        <PhoneCourseRow
+                          key={c.id}
+                          course={c}
+                          sharedLogo={c.provider ? sharedLogos.get(issuerKey(c.provider)) : undefined}
+                          certExists={
+                            c.certId !== undefined &&
+                            (certs ?? []).some((cert) => cert.id === c.certId)
+                          }
+                          onOpen={() => setSheetFor(c.id)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div className="divide-y divide-edge overflow-hidden rounded-md border border-edge bg-surface max-md:hidden">
                   {list.length === 0 ? (
                     <p className="px-4 py-5 text-center text-xs text-ink-faint">
                       {section.status === "planned"
@@ -409,6 +440,36 @@ export default function CoursesPage() {
           })}
         </div>
       )}
+
+      {/* Phones: one course's details */}
+      <BottomSheet
+        open={sheetCourse !== undefined}
+        onClose={() => setSheetFor(null)}
+        label={sheetCourse?.title ?? "Course"}
+        header={
+          <div className="flex items-center justify-end">
+            <button onClick={() => setSheetFor(null)} className="text-[15px] font-semibold text-accent">
+              Done
+            </button>
+          </div>
+        }
+      >
+        {sheetCourse && (
+          <CourseSheet
+            key={sheetCourse.id}
+            course={sheetCourse}
+            sharedLogo={
+              sheetCourse.provider ? sharedLogos.get(issuerKey(sheetCourse.provider)) : undefined
+            }
+            skills={skills ?? []}
+            certExists={
+              sheetCourse.certId !== undefined &&
+              (certs ?? []).some((cert) => cert.id === sheetCourse.certId)
+            }
+            onDeleted={() => setSheetFor(null)}
+          />
+        )}
+      </BottomSheet>
     </div>
   );
 }
@@ -444,7 +505,18 @@ function useObjectUrl(blob: Blob | undefined) {
  * upload / replace the logo; uploads are shrunk (every Blob rides in the one
  * synced row).
  */
-function CourseIcon({ course, sharedLogo }: { course: Course; sharedLogo?: Blob }) {
+function CourseIcon({
+  course,
+  sharedLogo,
+  size = "size-9",
+  editable = true,
+}: {
+  course: Course;
+  sharedLogo?: Blob;
+  size?: string;
+  /** Phone rows show the icon only; tapping the row opens the sheet. */
+  editable?: boolean;
+}) {
   const logoUrl = useObjectUrl(course.logo ?? sharedLogo);
   const domain = domainOf(course.url);
   const [faviconFailed, setFaviconFailed] = useState(false);
@@ -452,10 +524,35 @@ function CourseIcon({ course, sharedLogo }: { course: Course; sharedLogo?: Blob 
   const name = course.provider || course.title;
   const showMonogram = !logoUrl && !(domain && !faviconFailed);
 
+  const face = logoUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={logoUrl} alt="" className="absolute inset-0 size-full object-cover" />
+  ) : domain && !faviconFailed ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`}
+      alt=""
+      onError={() => setFaviconFailed(true)}
+      className="absolute inset-0 size-full object-cover"
+    />
+  ) : (
+    <span className="font-mono text-[11px] font-semibold text-mist">{monogram(name)}</span>
+  );
+  if (!editable)
+    return (
+      <span
+        aria-hidden
+        className={`relative grid ${size} shrink-0 place-items-center overflow-hidden rounded-lg border border-edge`}
+        style={showMonogram ? { backgroundColor: monogramColour(name) } : undefined}
+      >
+        {face}
+      </span>
+    );
+
   return (
     <label
       title="Upload the company / association's logo"
-      className="group/icon relative grid size-9 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-md border border-edge transition-colors hover:border-accent-dim"
+      className={`group/icon relative grid ${size} shrink-0 cursor-pointer place-items-center overflow-hidden rounded-md border border-edge transition-colors hover:border-accent-dim`}
       style={showMonogram ? { backgroundColor: monogramColour(name) } : undefined}
     >
       <input
@@ -569,6 +666,244 @@ function DateCell({
 }
 
 /**
+ * What a course can do, shared by the desktop row and the phone sheet so
+ * the two can't drift apart.
+ */
+function useCourseActions(course: Course) {
+  const saveTitle = (value: string) => {
+    const title = value.trim();
+    if (title && title !== course.title) void courseRepo.update(course.id, { title });
+  };
+  const saveProvider = (value: string) => {
+    const provider = value.trim();
+    if (provider !== (course.provider ?? ""))
+      void courseRepo.update(course.id, { provider: provider || undefined });
+  };
+  const saveNote = (value: string) => {
+    const note = value.trim();
+    if (note !== (course.note ?? "")) void courseRepo.update(course.id, { note: note || undefined });
+  };
+  const saveUrl = (value: string) => {
+    const url = value.trim();
+    if (url !== (course.url ?? "")) void courseRepo.update(course.id, { url: url || undefined });
+  };
+  /**
+   * Log a finished course into the Certifications vault. `fromCourseId`
+   * marks where the entry came from: finishing a course isn't the same as an
+   * independently verified credential, and it makes the link two-way, so a
+   * deleted vault entry can be detected rather than leaving `certId` dangling.
+   */
+  const logInVault = async () => {
+    const certId = await certificationRepo.add({
+      title: course.title,
+      issuer: course.provider ?? "",
+      issuedDate: course.completedDate ?? todayISO(),
+      url: course.url,
+      fromCourseId: course.id,
+    });
+    await courseRepo.update(course.id, { certId });
+  };
+  return { saveTitle, saveProvider, saveNote, saveUrl, logInVault };
+}
+
+/** "Due 9 Dec", "Done 24 Oct", "Late · was due 2 Dec" or "No date set". */
+function whenLine(course: Course): { text: string; late: boolean } {
+  const done = course.status === "completed";
+  const iso = done ? course.completedDate : course.targetDate;
+  const d = parseLocalDate(iso);
+  if (!d) return { text: done ? "Done" : "No date set", late: false };
+  const day = d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const late = !done && (iso ?? "") < todayISO();
+  return { text: done ? `Done ${day}` : late ? `Late · was due ${day}` : `Due ${day}`, late };
+}
+
+/** Phones (§7.42): logo · title · provider and date · status · chevron. */
+function PhoneCourseRow({
+  course,
+  sharedLogo,
+  certExists,
+  onOpen,
+}: {
+  course: Course;
+  sharedLogo?: Blob;
+  certExists: boolean;
+  onOpen: () => void;
+}) {
+  const when = whenLine(course);
+  const inVault = course.status === "completed" && course.certId !== undefined && certExists;
+  return (
+    <li>
+      <button
+        onClick={onOpen}
+        className="flex min-h-16 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors active:bg-raised"
+      >
+        <CourseIcon course={course} sharedLogo={sharedLogo} size="size-10" editable={false} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px]">{course.title}</span>
+          <span className="mt-0.5 block truncate text-xs text-ink-muted">
+            {course.provider && <>{course.provider} · </>}
+            <span className={when.late ? "text-danger" : ""}>{when.text}</span>
+          </span>
+        </span>
+        {inVault && (
+          <span className="shrink-0 rounded-full bg-ok/10 px-2 py-0.5 text-[11px] text-ok">In vault</span>
+        )}
+        <Chevron />
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Phones (§7.42): everything about one course in a sheet — the next step
+ * as the one primary button, then the date, notes, link, skills and delete.
+ */
+function CourseSheet({
+  course,
+  sharedLogo,
+  skills,
+  certExists,
+  onDeleted,
+}: {
+  course: Course;
+  sharedLogo?: Blob;
+  skills: Skill[];
+  certExists: boolean;
+  onDeleted: () => void;
+}) {
+  const { saveTitle, saveProvider, saveNote, saveUrl, logInVault } = useCourseActions(course);
+  const done = course.status === "completed";
+  const inVault = done && course.certId !== undefined && certExists;
+  const overdue = !done && !!course.targetDate && course.targetDate < todayISO();
+  const field =
+    "w-full rounded-xl border border-edge bg-bg px-3.5 text-base outline-none placeholder:text-ink-faint focus:border-accent-dim";
+  const label = "mt-5 mb-1.5 block text-xs tracking-wide text-ink-faint uppercase";
+
+  const primary =
+    course.status === "planned"
+      ? { text: "Start this course", run: () => courseRepo.update(course.id, { status: "in-progress" }) }
+      : course.status === "in-progress"
+        ? {
+            text: "Mark as done",
+            run: () => courseRepo.update(course.id, { status: "completed", completedDate: todayISO() }),
+          }
+        : !inVault
+          ? { text: "Log in the certifications vault", run: logInVault }
+          : null;
+
+  return (
+    <div className="px-5 pb-6">
+      <div className="flex items-center gap-3.5">
+        <CourseIcon course={course} sharedLogo={sharedLogo} size="size-14" />
+        <div className="min-w-0 flex-1">
+          <input
+            defaultValue={course.title}
+            onBlur={(e) => saveTitle(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            aria-label="Course name"
+            data-large
+            className="block w-full bg-transparent text-[18px] font-semibold text-ink outline-none focus:text-accent-strong"
+          />
+          <input
+            defaultValue={course.provider ?? ""}
+            onBlur={(e) => saveProvider(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            placeholder="Who runs it?"
+            aria-label="Company or association"
+            className="mt-0.5 block w-full bg-transparent text-sm text-ink-muted outline-none placeholder:text-ink-faint focus:text-ink"
+          />
+        </div>
+      </div>
+      <p className="mt-2 text-xs text-ink-faint">Tap the logo to change it.</p>
+
+      {primary ? (
+        <button
+          onClick={() => void primary.run()}
+          className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-bg transition-colors active:bg-accent-strong"
+        >
+          {primary.text}
+        </button>
+      ) : (
+        <p className="mt-5 rounded-xl bg-ok/10 px-4 py-3 text-center text-sm text-ok">
+          Done and logged in your certifications vault
+        </p>
+      )}
+
+      <span className={label}>{done ? "Finished on" : "Finish by"}</span>
+      <input
+        type="date"
+        value={(done ? course.completedDate : course.targetDate) ?? ""}
+        onChange={(e) =>
+          void courseRepo.update(
+            course.id,
+            done
+              ? { completedDate: e.target.value || undefined }
+              : { targetDate: e.target.value || undefined },
+          )
+        }
+        aria-label={done ? "Date finished" : "Target date"}
+        className={`${field} min-h-12 ${overdue ? "text-danger" : ""}`}
+      />
+
+      <span className={label}>{NOTE_LABEL[course.status]}</span>
+      <textarea
+        key={course.updatedAt}
+        defaultValue={course.note ?? ""}
+        placeholder={NOTE_PLACEHOLDER[course.status]}
+        rows={3}
+        onBlur={(e) => saveNote(e.target.value)}
+        className={`${field} resize-none py-3 leading-relaxed`}
+      />
+
+      <span className={label}>Course link</span>
+      <input
+        defaultValue={course.url ?? ""}
+        onBlur={(e) => saveUrl(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        placeholder="https://"
+        inputMode="url"
+        aria-label="Course link"
+        className={`${field} min-h-12`}
+      />
+      {course.url && (
+        <a
+          href={course.url}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 inline-block text-sm font-medium text-accent"
+        >
+          Open course ↗
+        </a>
+      )}
+
+      <SkillLinks course={course} skills={skills} tabbable />
+
+      <div className="mt-6 grid grid-cols-2 gap-2">
+        {course.logo ? (
+          <button
+            onClick={() => void courseRepo.update(course.id, { logo: undefined })}
+            className="flex min-h-12 items-center justify-center rounded-xl border border-edge-strong text-sm font-medium transition-colors active:bg-raised"
+          >
+            Remove logo
+          </button>
+        ) : (
+          <span />
+        )}
+        <button
+          onClick={() => {
+            void courseRepo.removeWithUndo(course.id);
+            onDeleted();
+          }}
+          className="flex min-h-12 items-center justify-center rounded-xl border border-edge-strong text-sm font-medium text-danger transition-colors active:bg-raised"
+        >
+          Delete course
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
  * One course — provider logo tile (click to upload), title + provider
  * stacked and inline-editable, a target/completed date (overdue turns red),
  * and notes/link behind the chevron dropdown. Pipeline: planned → start →
@@ -596,48 +931,7 @@ function CourseRow({
   const overdue =
     !done && !!course.targetDate && course.targetDate < todayISO();
 
-  const saveTitle = (value: string) => {
-    const title = value.trim();
-    if (title && title !== course.title)
-      void courseRepo.update(course.id, { title });
-  };
-
-  const saveProvider = (value: string) => {
-    const provider = value.trim();
-    if (provider !== (course.provider ?? ""))
-      void courseRepo.update(course.id, { provider: provider || undefined });
-  };
-
-  const saveNote = (value: string) => {
-    const note = value.trim();
-    if (note !== (course.note ?? ""))
-      void courseRepo.update(course.id, { note: note || undefined });
-  };
-
-  const saveUrl = (value: string) => {
-    const url = value.trim();
-    if (url !== (course.url ?? ""))
-      void courseRepo.update(course.id, { url: url || undefined });
-  };
-
-  /**
-   * Log a finished course into the Certifications vault.
-   *
-   * `fromCourseId` marks where the entry came from: finishing a course is not
-   * the same as holding an independently verified credential, and the vault
-   * shouldn't present them as equivalent. It also makes the link two-way, so a
-   * deleted vault entry can be detected rather than leaving `certId` dangling.
-   */
-  const logInVault = async () => {
-    const certId = await certificationRepo.add({
-      title: course.title,
-      issuer: course.provider ?? "",
-      issuedDate: course.completedDate ?? todayISO(),
-      url: course.url,
-      fromCourseId: course.id,
-    });
-    await courseRepo.update(course.id, { certId });
-  };
+  const { saveTitle, saveProvider, saveNote, saveUrl, logInVault } = useCourseActions(course);
 
   return (
     <div className={`transition-colors duration-300 ${open ? "bg-panel" : ""}`}>

@@ -5,13 +5,13 @@ import Link from "next/link";
 import { describeWhen, type ActionKind, type NextAction } from "@/lib/actions";
 import { downloadIcs, upcoming } from "@/lib/calendar";
 import { CalendarIcon } from "@/components/calendar/AddToCalendar";
-import { NAV_ITEMS } from "@/components/layout/navItems";
 import { ListRow, ListSection } from "@/components/ui/PhoneList";
 
 /**
  * The dashboard on phones (§7.41). ScreenBench's home skeleton: greeting,
- * one hero strip of three numbers, the next three things to do, then a short
- * row per section. The desktop bento grid is unchanged.
+ * one hero strip of three numbers and the next three things to do. The
+ * section tiles under it are the desktop bento grid's, two to a row (the
+ * owner preferred them to a list of rows).
  */
 
 const KIND_DOT: Record<ActionKind, string> = {
@@ -84,12 +84,9 @@ function Stat({
 export function PhoneDashboardBody({
   actions,
   hasAnyApplication,
-  summaries,
 }: {
   actions: NextAction[];
   hasAnyApplication: boolean;
-  /** The short status shown at the end of each section's row, by href. */
-  summaries: Record<string, string>;
 }) {
   const [showAll, setShowAll] = useState(false);
   // A fortnight out, like the desktop list.
@@ -159,21 +156,6 @@ export function PhoneDashboardBody({
         )
       )}
 
-      <ListSection label="Your workspace">
-        {NAV_ITEMS.filter((n) => n.href !== "/").map(({ href, label, Icon, ...rest }) => (
-          <ListRow
-            key={href}
-            href={href}
-            lead={<Icon className="size-5 shrink-0 text-accent" />}
-            title={"short" in rest && rest.short ? rest.short : label}
-            trail={
-              summaries[href] ? (
-                <span className="shrink-0 text-xs text-ink-faint">{summaries[href]}</span>
-              ) : undefined
-            }
-          />
-        ))}
-      </ListSection>
     </div>
   );
 }

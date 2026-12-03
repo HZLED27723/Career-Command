@@ -149,23 +149,14 @@ export default function DashboardPage() {
           />
         </div>
 
-        <PhoneDashboardBody
-          actions={actions}
-          hasAnyApplication={everApplied}
-          summaries={{
-            "/workspace": `${storedDocs ?? 0} of 3`,
-            "/companies": companyCount ? String(companyCount) : "",
-            "/tracker": total ? `${total} this year` : "",
-            "/interview": questionCount ? `${answered} of ${questionCount} drafted` : "",
-            "/examples": exampleCount ? `${examplesDetailed} of ${exampleCount} ready` : "",
-            "/certifications": certCount ? String(certCount) : "",
-            "/skills": skills?.length ? `${skillsHave} current` : "",
-            "/courses": coursesQueued ? `${coursesQueued} to do` : coursesDone ? `${coursesDone} done` : "",
-          }}
-        />
+        <PhoneDashboardBody actions={actions} hasAnyApplication={everApplied} />
 
+        {/* Phones show "Next up" above instead; the tiles below are shared
+            (owner preferred the tiles to a list of rows, 2026-12-03). */}
         <div className="max-md:hidden">
-        <NextActions actions={actions} hasAnyRecords={everApplied} />
+          <NextActions actions={actions} hasAnyRecords={everApplied} />
+        </div>
+        <div className="max-md:mt-5">
 
         {/* ── Bento grid ──────────────────────────────────────────── */}
         <div className="grid grid-cols-6 gap-3 max-md:grid-cols-2">
@@ -224,7 +215,7 @@ export default function DashboardPage() {
           </Tile>
 
           {/* Applications counter */}
-          <Tile href="/tracker" className="col-span-2 max-md:col-span-1">
+          <Tile href="/tracker" className="col-span-2 max-md:hidden">
             <div className="p-5">
               <p className="font-mono text-[10px] uppercase tracking-widest text-ink-faint">
                 Applications
@@ -258,7 +249,7 @@ export default function DashboardPage() {
           </Tile>
 
           {/* Interviews / offers */}
-          <Tile href="/tracker" className="col-span-2 max-md:col-span-1">
+          <Tile href="/tracker" className="col-span-2 max-md:hidden">
             <div className="p-5">
               <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-ink-faint">
                 {interviews > 0 && (
