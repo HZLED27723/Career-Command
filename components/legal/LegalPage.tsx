@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/layout/ThemeToggle";
  */
 
 /** Shown at the top of both pages. Change it whenever either page changes. */
-export const LEGAL_UPDATED = "22 November 2026";
+export const LEGAL_UPDATED = "4 December 2026";
 
 /**
  * Where privacy questions and requests go. Shown on the server-rendered legal

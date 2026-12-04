@@ -2,7 +2,13 @@
 
 import { supabase } from "./supabase";
 import { db, metaRepo } from "./db";
-import { buildBackup, restoreBackup, countRecords, CONTENT_TABLES } from "./backup";
+import {
+  buildBackup,
+  restoreBackup,
+  countRecords,
+  CONTENT_TABLES,
+  BACKUP_VERSION,
+} from "./backup";
 
 /**
  * Cloud sync. Reuses the local backup format: the user's entire dataset is
@@ -134,6 +140,28 @@ export async function pushCloud(userId: string): Promise<boolean> {
         pending: true,
         detail:
           "This device has no records but your account does. Uploading was stopped so your cloud data isn't erased — reload to pull it back down.",
+      });
+      return false;
+    }
+
+    // Guard 4 (§7.45): never overwrite a cloud copy written by a NEWER
+    // version of the app. Every push replaces the whole row, so an outdated
+    // copy (an old tab, a Home Screen app not yet reopened) would silently
+    // drop any table it doesn't know about — the practice log, the first
+    // time this mattered. Ask the cloud which format it holds first.
+    const { data: head, error: headError } = await supabase
+      .from(TABLE)
+      .select("version:data->version")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (headError) throw headError;
+    const cloudVersion = Number((head as { version?: unknown } | null)?.version ?? 0);
+    if (cloudVersion > BACKUP_VERSION) {
+      emit({
+        state: "blocked",
+        pending: true,
+        detail:
+          "Your account was saved by a newer version of CareerCommand. Reload the app to update before your changes upload.",
       });
       return false;
     }

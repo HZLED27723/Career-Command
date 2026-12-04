@@ -59,7 +59,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           <b>What you put in.</b> Applications, companies, interview questions
-          and answers, examples, skills, courses, certifications, and any files
+          and answers, examples, skills, courses, practice goals and the
+          sessions you log, certifications, and any files
           you upload (documents, certificates, logos). We only have what you
           type or upload.
         </p>

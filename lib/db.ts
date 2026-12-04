@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
-import { deleteWithUndo } from "./undo";
+import { deleteWithUndo, offerUndo } from "./undo";
 import type {
   Application,
   ResumeVersion,
@@ -12,6 +12,8 @@ import type {
   Achievement,
   SubmittedDocument,
   MetaEntry,
+  PracticeGoal,
+  PracticeSession,
 } from "./types";
 
 /**
@@ -30,6 +32,8 @@ export const db = new Dexie("careercommand-hub") as Dexie & {
   skills: EntityTable<Skill, "id">;
   courses: EntityTable<Course, "id">;
   achievements: EntityTable<Achievement, "id">;
+  practiceGoals: EntityTable<PracticeGoal, "id">;
+  practiceSessions: EntityTable<PracticeSession, "id">;
   meta: EntityTable<MetaEntry, "key">;
 };
 
@@ -132,6 +136,12 @@ db.version(9).stores({
   courses: "++id, title, provider, status",
   achievements: "++id, title",
   meta: "key",
+});
+
+// v10: Practice (§7.45) — goals and the sessions logged against them.
+db.version(10).stores({
+  practiceGoals: "++id, name",
+  practiceSessions: "++id, goalId, date",
 });
 
 const now = () => new Date().toISOString();
@@ -482,4 +492,54 @@ export const achievementRepo = {
   /** Delete, with an Undo toast that puts the same row back (§7.36). */
   removeWithUndo: (id: number): Promise<void> =>
     deleteWithUndo(db.achievements, id, "Example"),
+};
+
+export const practiceGoalRepo = {
+  list: (): Promise<PracticeGoal[]> => db.practiceGoals.toArray(),
+
+  add(data: NewRecord<PracticeGoal>): Promise<number> {
+    const ts = now();
+    return db.practiceGoals.add({ ...data, createdAt: ts, updatedAt: ts });
+  },
+
+  update(id: number, patch: Partial<NewRecord<PracticeGoal>>): Promise<number> {
+    return db.practiceGoals.update(id, { ...patch, updatedAt: now() });
+  },
+
+  /**
+   * Delete a goal and its sessions together, with one Undo that puts both
+   * back exactly (§7.36).
+   */
+  async removeWithUndo(id: number): Promise<void> {
+    const goal = await db.practiceGoals.get(id);
+    if (!goal) return;
+    const sessions = await db.practiceSessions.where("goalId").equals(id).toArray();
+    await db.transaction("rw", db.practiceGoals, db.practiceSessions, async () => {
+      await db.practiceSessions.where("goalId").equals(id).delete();
+      await db.practiceGoals.delete(id);
+    });
+    offerUndo("Goal deleted", async () => {
+      await db.transaction("rw", db.practiceGoals, db.practiceSessions, async () => {
+        await db.practiceGoals.put(goal);
+        if (sessions.length) await db.practiceSessions.bulkPut(sessions);
+      });
+    });
+  },
+};
+
+export const practiceSessionRepo = {
+  list: (): Promise<PracticeSession[]> => db.practiceSessions.toArray(),
+
+  add(data: NewRecord<PracticeSession>): Promise<number> {
+    const ts = now();
+    return db.practiceSessions.add({ ...data, createdAt: ts, updatedAt: ts });
+  },
+
+  update(id: number, patch: Partial<NewRecord<PracticeSession>>): Promise<number> {
+    return db.practiceSessions.update(id, { ...patch, updatedAt: now() });
+  },
+
+  /** Delete, with an Undo toast that puts the same row back (§7.36). */
+  removeWithUndo: (id: number): Promise<void> =>
+    deleteWithUndo(db.practiceSessions, id, "Session"),
 };

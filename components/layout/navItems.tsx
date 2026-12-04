@@ -94,6 +94,15 @@ export const CoursesIcon = (p: IconProps) => (
   </Glyph>
 );
 
+/** A calendar with a tick: days kept. */
+export const PracticeIcon = (p: IconProps) => (
+  <Glyph {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M3.5 9.5h17M8 3v4M16 3v4" />
+    <path d="M8.5 14.5l2.5 2.5 4.5-4.5" />
+  </Glyph>
+);
+
 export const PortfolioIcon = (p: IconProps) => (
   <Glyph {...p}>
     <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
@@ -119,6 +128,7 @@ export const NAV_ITEMS = [
   { href: "/certifications", label: "Certifications", short: "Certificates", code: "06", Icon: CertificationsIcon },
   { href: "/skills", label: "Skills", code: "07", Icon: SkillsIcon },
   { href: "/courses", label: "Courses", code: "08", Icon: CoursesIcon },
+  { href: "/practice", label: "Practice", code: "09", Icon: PracticeIcon },
 ] as const satisfies readonly {
   href: string;
   label: string;

@@ -24,13 +24,18 @@ export const CONTENT_TABLES = [
   "skills",
   "courses",
   "achievements",
+  "practiceGoals",
+  "practiceSessions",
 ] as const;
 
 const TABLES = CONTENT_TABLES;
 
 const BACKUP_APP = "careercommand-hub";
-/** Bumped to 8 when the achievements table landed. Older files still restore. */
-const BACKUP_VERSION = 8;
+/**
+ * Bumped to 8 when the achievements table landed, 9 for practice goals and
+ * sessions (§7.45). Older files still restore. Exported for sync's guard 4.
+ */
+export const BACKUP_VERSION = 9;
 
 /** Sum of all record counts in a counts map. */
 export const countRecords = (counts: Record<string, number>): number =>
@@ -247,6 +252,8 @@ export const summariseCounts = (counts: Record<string, number>) =>
     [counts.courses ?? 0, "course"],
     [counts.companies ?? 0, "company"],
     [counts.achievements ?? 0, "example"],
+    [counts.practiceGoals ?? 0, "practice goal"],
+    [counts.practiceSessions ?? 0, "practice session"],
   ]
     .filter(([n]) => (n as number) > 0)
     .map(([n, label]) => `${n} ${label}${(n as number) === 1 ? "" : "s"}`)

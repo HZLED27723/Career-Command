@@ -411,7 +411,7 @@ export default function DashboardPage() {
               instead of taking a full-width strip of its own. */}
           <Tile className="col-span-2 max-md:col-span-1">
             <div className="flex h-full flex-col p-5 opacity-60">
-              <p className="font-mono text-xs text-ink-faint">09 · Portfolio</p>
+              <p className="font-mono text-xs text-ink-faint">10 · Portfolio</p>
               <p className="mt-3 text-sm font-semibold text-ink-muted">
                 Public portfolio
               </p>

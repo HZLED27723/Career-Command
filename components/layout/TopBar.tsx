@@ -65,6 +65,11 @@ const TITLES: Record<string, TitleEntry> = {
     blurb: "What you're learning and what's queued up",
     ownHeading: true,
   },
+  "/practice": {
+    title: "Practice",
+    blurb: "A little every day, kept honest by a calendar",
+    ownHeading: true,
+  },
 };
 
 export const titleFor = (pathname: string): TitleEntry =>

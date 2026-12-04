@@ -384,3 +384,34 @@ export interface ResearchSource {
   url: string;
   title?: string;
 }
+
+/**
+ * A practice habit (§7.45): something to do for N minutes on chosen days,
+ * e.g. "Learn Python — 120 min every day". Optional link to a Skill.
+ */
+export interface PracticeGoal {
+  id: number;
+  name: string;
+  /** Daily target, minutes. */
+  minutesPerDay: number;
+  /** Days it's due: 0 = Monday … 6 = Sunday. */
+  days: number[];
+  skillId?: number;
+  /** Local date (YYYY-MM-DD) the goal starts counting from. */
+  startDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One logged practice session against a goal. */
+export interface PracticeSession {
+  id: number;
+  goalId: number;
+  /** Local date (YYYY-MM-DD) it counts towards. */
+  date: string;
+  minutes: number;
+  /** What was worked on (optional). */
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+}
