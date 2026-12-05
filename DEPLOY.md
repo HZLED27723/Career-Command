@@ -1,48 +1,69 @@
 # Deploying CareerCommand Hub
 
-The app is **local-first and fully static** — it builds to plain HTML/JS/CSS with
-no backend, so it can be hosted anywhere. Your data lives in your browser
-(IndexedDB); use the **Data & backup** button (sidebar, bottom-left) to move it
-between devices.
-
-> Node isn't on this machine's PATH by default. Prefix commands with:
-> `export PATH="$HOME/.local/node22/bin:$PATH"`
+The app is a **local-first** Next.js site on Vercel. Your data lives in your
+browser (IndexedDB) and syncs between devices through Supabase when you're
+signed in (see **Cloud sync** below); **Data & backup** exports and restores a
+copy. The only server code is the `/api/keep-alive` route (a daily Vercel cron)
+and the Supabase `research-company` function.
 
 ---
 
-## Fastest: Vercel CLI (one command, ~2 min)
+## How deploys work (checked 2026-12-05)
 
-From inside `careercommand-hub/`:
+* **Code**: GitHub, `HZLED27723/Career-Command`, branch `main`.
+* **Live site**: https://careercommand-hub.vercel.app (Vercel project
+  `careercommand-hub`, linked in `.vercel/project.json`).
+* **`git push` does NOT deploy.** The GitHub repo isn't connected to Vercel, so a
+  push only stores the code. The live site changes only when you run
+  `vercel --prod` (below).
 
-```bash
-export PATH="$HOME/.local/node22/bin:$PATH"
-npx vercel          # first run: log in via the browser link it prints
-```
+### Deploying from this machine (Windows)
 
-Answer the prompts (accept the defaults — it auto-detects Next.js). It gives you
-a live preview URL. When you're happy:
+`vercel --prod` from the git checkout itself is refused: Vercel reads the GitHub
+commit author, who isn't on the Vercel team. So deploy from a **copy without
+`.git`** (the same files, no commit metadata attached). PowerShell blocks
+`npx.ps1` here, so use `npx.cmd`.
 
-```bash
-npx vercel --prod   # promote to your permanent production URL
-```
+1. Commit (and push) first, so the live site always matches a commit.
+2. Make the copy (PowerShell). It leaves out `.git`, `node_modules` and `.next`;
+   Vercel installs and builds on its own servers:
 
-That's it — you'll have a real link you can open and install on any device.
-
----
-
-## Alternative: GitHub → Vercel (auto-deploy on every change)
-
-1. Create an empty repo on github.com (e.g. `careercommand-hub`).
-2. Push this project to it:
-   ```bash
-   git remote add origin https://github.com/<you>/careercommand-hub.git
-   git push -u origin main
+   ```powershell
+   $src = "$HOME\OneDrive\Documents\CareerCommand\careercommand-hub"
+   $dst = "$env:TEMP\careercommand-deploy"
+   if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+   robocopy $src $dst /E /XD .git node_modules .next /XF tsconfig.tsbuildinfo
    ```
-3. On [vercel.com](https://vercel.com) → **Add New → Project** → import that repo →
-   **Deploy**. Every future `git push` redeploys automatically.
 
-Netlify and Cloudflare Pages work the same way (import the repo, framework
-preset = Next.js).
+   (robocopy exits with code 1 when it copied files; that's success.) Check
+   the copy has **no `.env.local`** or other secrets file: production env vars
+   come from Vercel's settings, not from files.
+3. Deploy (takes about 2 minutes):
+
+   ```powershell
+   cd $dst
+   npx.cmd --yes vercel --prod --yes
+   ```
+
+   It ends with `"readyState": "READY"` and `Aliased https://careercommand-hub.vercel.app`.
+4. **Check it**: open the live site, and run the CLAUDE.md §7.32 check that no
+   contact details reached the public bundle. On an installed iPhone app, close
+   it fully and reopen to get the new version.
+5. **If something's wrong**: `npx.cmd vercel rollback` (or Vercel dashboard →
+   Deployments → the previous one → Promote) puts the last version back.
+
+The CLI is logged in as `hamdan3809-5699`. If it asks you to log in, run
+`npx.cmd vercel login` and follow the browser link.
+
+### Optional: deploy on every push
+
+To make `git push` deploy by itself: on [vercel.com](https://vercel.com), open the
+`careercommand-hub` project → **Settings → Git** → connect
+`HZLED27723/Career-Command`, production branch `main`. Pushes are built by Vercel
+from GitHub, so the commit-author refusal above doesn't apply to them (if Vercel
+blocks the build for the same reason, the GitHub account needs to be added to the
+Vercel account under Settings → Login Connections). After that, the copy step
+is only needed for a manual deploy. Update this file when it's connected.
 
 ---
 
@@ -111,14 +132,6 @@ Check the secret is still set (it isn't printed back):
 npx supabase secrets list --project-ref qfeoidxzaqesyysskscq
 ```
 
-### Deploying the web app
-
-There's no git remote on this repo — deploys go straight from the CLI:
-
-```bash
-npx vercel --prod
-```
-
 ### Companies "at a glance" (2026-11-21)
 
 The research function gained short at-a-glance fields and a `shorten` mode. Redeploy it once:
@@ -130,6 +143,4 @@ npx.cmd supabase functions deploy research-company --project-ref qfeoidxzaqesyys
 
 Until then the Companies tiles show the first sentence of each section, and Shorten reports that the function needs updating.
 
-### Deploying from this machine
-
-`vercel --prod` from the git checkout is refused (the GitHub commit author isn't on the Vercel team). Deploy from a copy without `.git` — the same files, no commit metadata attached. PowerShell blocks `npx.ps1` here, so use `npx.cmd`.
+(Deploying the web app itself: see **How deploys work** at the top.)
