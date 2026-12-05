@@ -125,6 +125,15 @@ export function heatLevel(fraction: number | null): number {
   return 1;
 }
 
+/** Each heat level's fill: Mint mixed in by how much of the day's targets were met. */
+export const HEAT = [
+  "var(--color-raised)",
+  "color-mix(in srgb, var(--color-accent) 22%, var(--color-raised))",
+  "color-mix(in srgb, var(--color-accent) 45%, var(--color-raised))",
+  "color-mix(in srgb, var(--color-accent) 70%, var(--color-raised))",
+  "var(--color-accent)",
+] as const;
+
 const earliestStart = (goals: PracticeGoal[]) =>
   goals.reduce<string | null>((min, g) => (!min || g.startDate < min ? g.startDate : min), null);
 

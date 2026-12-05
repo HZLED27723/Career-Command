@@ -8,6 +8,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ListRow, ListSection, PhoneTitle } from "@/components/ui/PhoneList";
 import {
   DAY_LETTERS,
+  HEAT,
   addDays,
   bestStreak,
   currentStreak,
@@ -76,16 +77,12 @@ const GOAL_COLOURS = ["bg-accent", "bg-info", "bg-warn", "bg-ok"] as const;
 const colourOf = (goals: PracticeGoal[], id: number) =>
   GOAL_COLOURS[Math.max(0, goals.findIndex((g) => g.id === id)) % GOAL_COLOURS.length];
 
-/** Mint, mixed in by how much of the day's targets were met. */
-const HEAT = [
-  "var(--color-raised)",
-  "color-mix(in srgb, var(--color-accent) 22%, var(--color-raised))",
-  "color-mix(in srgb, var(--color-accent) 45%, var(--color-raised))",
-  "color-mix(in srgb, var(--color-accent) 70%, var(--color-raised))",
-  "var(--color-accent)",
-];
+/** Starting values for a new goal (the empty state's examples). */
+type GoalPreset = { name: string; minutesPerDay: number; days: number[] };
 
-type Form = { kind: "log"; goalId?: number; date: string } | { kind: "goal"; id?: number };
+type Form =
+  | { kind: "log"; goalId?: number; date: string }
+  | { kind: "goal"; id?: number; preset?: GoalPreset };
 
 export default function PracticePage() {
   const today = useToday();
@@ -149,8 +146,9 @@ export default function PracticePage() {
       />
     ) : (
       <GoalForm
-        key={`goal-${form.id ?? "new"}`}
+        key={`goal-${form.id ?? form.preset?.name ?? "new"}`}
         goal={form.id !== undefined ? sortedGoals.find((g) => g.id === form.id) : undefined}
+        preset={form.preset}
         skills={skills ?? []}
         today={today}
         onDone={(id) => {
@@ -240,7 +238,23 @@ export default function PracticePage() {
       </div>
 
       {sortedGoals.length === 0 ? (
-        <EmptyState onStart={() => openForm({ kind: "goal" })} />
+        // Desktop has no sheet, so the form needs its own panel here too:
+        // without it "Set your first goal" did nothing on wide screens.
+        <div
+          className={`grid grid-cols-[minmax(0,1fr)] items-start gap-6 ${
+            formNode && isWide ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : ""
+          }`}
+        >
+          <EmptyState
+            onStart={(preset) => openForm({ kind: "goal", preset })}
+            picked={form?.kind === "goal" ? form.preset?.name ?? "" : null}
+          />
+          {formNode && isWide && (
+            <aside className="sticky top-5 hidden rounded-2xl border border-edge bg-panel p-5 lg:block">
+              {formNode}
+            </aside>
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0">
@@ -935,23 +949,27 @@ const MINUTE_CHOICES = [15, 30, 45, 60, 90, 120];
 /** New goal / edit goal: name, minutes a day, which days, optional skill. */
 function GoalForm({
   goal,
+  preset,
   skills,
   today,
   onDone,
   onDeleted,
 }: {
   goal?: PracticeGoal;
+  /** New goals only: fill the form from an example, still fully editable. */
+  preset?: GoalPreset;
   skills: Skill[];
   today: string;
   onDone: (id?: number) => void;
   onDeleted: () => void;
 }) {
-  const [name, setName] = useState(goal?.name ?? "");
-  const [minutes, setMinutes] = useState<number>(goal?.minutesPerDay ?? 60);
+  const start = goal ?? preset;
+  const [name, setName] = useState(start?.name ?? "");
+  const [minutes, setMinutes] = useState<number>(start?.minutesPerDay ?? 60);
   const [custom, setCustom] = useState(
-    goal && !MINUTE_CHOICES.includes(goal.minutesPerDay) ? String(goal.minutesPerDay) : "",
+    start && !MINUTE_CHOICES.includes(start.minutesPerDay) ? String(start.minutesPerDay) : "",
   );
-  const [days, setDays] = useState<number[]>(goal?.days ?? [0, 1, 2, 3, 4, 5, 6]);
+  const [days, setDays] = useState<number[]>(start?.days ?? [0, 1, 2, 3, 4, 5, 6]);
   const [skillId, setSkillId] = useState<number | undefined>(goal?.skillId);
   const perDay = custom ? Math.round(Number(custom)) : minutes;
   const valid = name.trim() && perDay > 0 && days.length > 0;
@@ -1085,26 +1103,104 @@ function GoalForm({
   );
 }
 
-function EmptyState({ onStart }: { onStart: () => void }) {
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+const WEEKDAYS = [0, 1, 2, 3, 4];
+
+/** Examples to start from. Each only fills the form; nothing is saved until Save. */
+const GOAL_PRESETS: (GoalPreset & { when: string })[] = [
+  { name: "Learn Python", minutesPerDay: 120, days: EVERY_DAY, when: "2h · every day" },
+  { name: "CAD exercises", minutesPerDay: 60, days: WEEKDAYS, when: "1h · weekdays" },
+  { name: "Interview answers, out loud", minutesPerDay: 15, days: WEEKDAYS, when: "15m · weekdays" },
+];
+
+/** A made-up five weeks, only to show how the calendar fills in. */
+const SAMPLE_FILL = [
+  0, 0, 0.3, 0, 0.5, 0, 0,
+  0.4, 1, 0.6, 1, 0, 0.3, 0,
+  1, 1, 0.5, 1, 1, 0, 0.6,
+  1, 0.7, 1, 1, 1, 0.4, 1,
+  1, 1, 1, 0.8, 1, 1, 1,
+];
+
+function EmptyState({
+  onStart,
+  picked,
+}: {
+  onStart: (preset?: GoalPreset) => void;
+  /** Which example the open form came from ("" = blank form, null = closed). */
+  picked: string | null;
+}) {
   return (
-    <div className="mx-auto mt-12 max-w-sm text-center">
-      <div className="mx-auto grid size-14 place-items-center rounded-full bg-accent-dim text-accent">
-        <svg viewBox="0 0 24 24" aria-hidden className="size-7 fill-none stroke-current" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
-          <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-          <path d="M3.5 9.5h17M8 3v4M16 3v4M8 14l2.5 2.5L16 12" />
-        </svg>
+    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] md:gap-8">
+      <div>
+        {/* Phones already have the large title and its line above. */}
+        <p className="text-lg font-semibold max-md:hidden">Practise a little every day</p>
+        <p className="mt-1 max-w-md text-sm leading-relaxed text-ink-muted max-md:mt-0">
+          Set a daily target, log your sessions, and the calendar fills in as
+          you keep it up. Start from an example or write your own.
+        </p>
+
+        <ul className="mt-5 overflow-hidden rounded-2xl border border-edge bg-surface">
+          {GOAL_PRESETS.map((p) => {
+            const on = picked === p.name;
+            return (
+              <li key={p.name} className="border-b border-edge last:border-b-0">
+                <button
+                  onClick={() => onStart(p)}
+                  aria-pressed={on}
+                  className={`flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
+                    on ? "bg-raised" : "hover:bg-panel"
+                  }`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-medium">{p.name}</span>
+                    <span className="mt-0.5 block font-mono text-xs text-ink-muted">{p.when}</span>
+                  </span>
+                  <span className={`text-sm font-medium ${on ? "text-accent-strong" : "text-accent"}`}>
+                    {on ? "Editing" : "Use"}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <button
+          onClick={() => onStart()}
+          className={`mt-4 w-full rounded-xl py-3 text-[15px] font-semibold transition-colors md:w-auto md:px-6 ${
+            picked === ""
+              ? "bg-accent-dim text-accent-strong"
+              : "bg-accent text-bg hover:bg-accent-strong"
+          }`}
+        >
+          Write your own goal
+        </button>
       </div>
-      <p className="mt-4 text-lg font-semibold">Practise a little every day</p>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-        Set a goal like Python for two hours a day, then log your sessions. The
-        calendar fills in as you keep it up.
-      </p>
-      <button
-        onClick={onStart}
-        className="mt-5 w-full rounded-xl bg-accent py-3 text-[15px] font-semibold text-bg transition-colors hover:bg-accent-strong"
-      >
-        Set your first goal
-      </button>
+
+      {/* Preview only: a made-up month, so the calendar's purpose is clear. */}
+      <figure aria-hidden className="rounded-2xl border border-edge bg-surface p-4">
+        <figcaption className="font-mono text-[10px] uppercase tracking-widest text-ink-faint">
+          How the calendar fills in
+        </figcaption>
+        <div className="mt-3 grid grid-cols-7 gap-1">
+          {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+            <span key={i} className="text-center font-mono text-[9px] text-ink-faint">
+              {d}
+            </span>
+          ))}
+          {SAMPLE_FILL.map((f, i) => (
+            <span
+              key={i}
+              className="aspect-square rounded-[5px]"
+              style={{ background: HEAT[heatLevel(f)] }}
+            />
+          ))}
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+          Darker days hit more of the target. Hit every goal on consecutive
+          days and the streak grows.
+        </p>
+      </figure>
     </div>
   );
 }

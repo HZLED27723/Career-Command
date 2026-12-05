@@ -16,6 +16,7 @@ import {
 import { GettingStarted } from "@/components/onboarding/GettingStarted";
 import { NextActions } from "@/components/dashboard/NextActions";
 import { VaultCovers } from "@/components/dashboard/VaultCovers";
+import { PracticeTileBody } from "@/components/dashboard/PracticeTile";
 import { PhoneDashboardBody, PhoneDashboardTop } from "@/components/dashboard/PhoneDashboard";
 import { collectActions } from "@/lib/actions";
 import { currentSeasonApps, seasonInfo } from "@/lib/seasons";
@@ -409,15 +410,21 @@ export default function DashboardPage() {
             </div>
           </Tile>
 
-          {/* Portfolio — locked; a normal tile now, so it closes the last row
-              instead of taking a full-width strip of its own. */}
-          <Tile className="col-span-2 max-md:col-span-1">
-            <div className="flex h-full flex-col p-5 opacity-60">
-              <p className="font-mono text-xs text-ink-faint">10 · Portfolio</p>
-              <p className="mt-3 text-sm font-semibold text-ink-muted">
+          {/* Practice — streak, this week, today against target (§7.47). */}
+          <Tile href="/practice" className="col-span-2 max-md:col-span-1">
+            <PracticeTileBody />
+          </Tile>
+
+          {/* Portfolio — locked. With Practice the grid has nine section
+              tiles, so Portfolio is a slim full-width strip: no hole at three
+              columns (desktop) or two (phones). */}
+          <Tile className="col-span-6 max-md:col-span-2">
+            <div className="flex items-center gap-3 px-5 py-3.5 opacity-60">
+              <p className="font-mono text-xs whitespace-nowrap text-ink-faint">10 · Portfolio</p>
+              <p className="text-sm font-semibold text-ink-muted max-md:hidden">
                 Public portfolio
               </p>
-              <p className="mt-auto pt-2 font-mono text-[10px] uppercase tracking-widest text-ink-faint">
+              <p className="ml-auto font-mono text-[10px] whitespace-nowrap uppercase tracking-widest text-ink-faint">
                 🔒 future phase
               </p>
             </div>

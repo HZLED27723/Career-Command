@@ -968,45 +968,62 @@ function SeasonBar({
   onConfirmStart: () => void;
 }) {
   const currentCount = counts.get(current) ?? 0;
+  const showStart = canStartNext && !confirming;
+  // Phones: the switcher always shows (even with one year) and carries the
+  // "+ next year" tab, so the start button isn't a lone row under the title.
+  const multiYear = years.length > 1;
   return (
     <div className="flex shrink-0 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        {years.length > 1 ? (
+        {(multiYear || showStart) && (
           <div
-            role="tablist"
-            aria-label="Tracker year"
-            className="flex max-w-full overflow-x-auto rounded-sm border border-edge bg-panel p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className={`flex max-w-full overflow-x-auto rounded-sm border border-edge bg-panel p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+              multiYear ? "" : "md:hidden"
+            }`}
           >
-            {years.map((y) => (
+            <div role="tablist" aria-label="Tracker year" className="flex">
+              {years.map((y) => (
+                <button
+                  key={y}
+                  role="tab"
+                  aria-selected={y === season}
+                  onClick={() => onPick(y)}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-xs px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors max-md:min-h-9 ${
+                    y === season
+                      ? "bg-raised text-accent-strong"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {y}
+                  <span className="font-mono text-[10px] text-ink-faint">
+                    {y === current
+                      ? (counts.get(y) ?? 0)
+                      : `archive · ${counts.get(y) ?? 0}`}
+                  </span>
+                </button>
+              ))}
+            </div>
+            {showStart && (
               <button
-                key={y}
-                role="tab"
-                aria-selected={y === season}
-                onClick={() => onPick(y)}
-                className={`flex shrink-0 items-baseline gap-1.5 rounded-xs px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors max-md:min-h-9 ${
-                  y === season
-                    ? "bg-raised text-accent-strong"
-                    : "text-ink-muted hover:text-ink"
-                }`}
+                onClick={onAskStart}
+                aria-label={`Start ${nextSeason} tracker`}
+                className="flex shrink-0 items-center gap-1 rounded-xs px-3 py-1 text-xs font-medium whitespace-nowrap text-ink-muted transition-colors hover:text-ink md:hidden max-md:min-h-9"
               >
-                {y}
-                <span className="font-mono text-[10px] text-ink-faint">
-                  {y === current
-                    ? (counts.get(y) ?? 0)
-                    : `archive · ${counts.get(y) ?? 0}`}
-                </span>
+                <span aria-hidden className="text-accent">+</span>
+                {nextSeason}
               </button>
-            ))}
+            )}
           </div>
-        ) : (
+        )}
+        {!multiYear && (
           <p className="font-mono text-[10px] uppercase tracking-widest text-ink-faint max-md:hidden">
             {current} tracker
           </p>
         )}
-        {canStartNext && !confirming && (
+        {showStart && (
           <button
             onClick={onAskStart}
-            className="ml-auto rounded-sm border border-edge-strong px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-accent hover:text-ink max-md:min-h-11"
+            className="ml-auto rounded-sm border border-edge-strong px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-accent hover:text-ink max-md:hidden"
           >
             Start {nextSeason} tracker →
           </button>

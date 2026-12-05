@@ -71,7 +71,9 @@ export function GettingStarted({
         </div>
         <button
           onClick={dismiss}
-          className="shrink-0 rounded-sm border border-edge-strong px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-accent hover:text-ink"
+          // A quiet text button: on phones the 44px rule made the boxed
+          // version a heavy block beside the heading.
+          className="-mr-2 -mt-1 shrink-0 rounded-full px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-raised hover:text-ink"
         >
           Dismiss
         </button>
@@ -83,7 +85,7 @@ export function GettingStarted({
             This decides which example skills and courses you get offered. Pick
             as many as apply.
           </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-1.5 max-md:gap-2">
             {ALL_TRACKS.map((t) => {
               const on = pickedTracks && tracks.includes(t.value);
               return (
@@ -92,13 +94,14 @@ export function GettingStarted({
                   onClick={() => toggleTrack(t.value)}
                   aria-pressed={on}
                   title={t.hint}
-                  className={`rounded-sm border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  // Pills, like the filter chips (ChipRow), sized for a thumb on phones.
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors max-md:px-3.5 max-md:py-1.5 max-md:text-sm ${
                     on
-                      ? "border-accent-dim bg-accent-dim text-accent-strong"
-                      : "border-edge-strong text-ink-muted hover:border-accent hover:text-ink"
+                      ? "border-accent bg-accent-dim text-accent-strong"
+                      : "border-edge-strong bg-surface text-ink-muted hover:border-accent hover:text-ink"
                   }`}
                 >
-                  {on ? "✓ " : ""}
+                  {on && <span aria-hidden>✓</span>}
                   {t.label}
                 </button>
               );
