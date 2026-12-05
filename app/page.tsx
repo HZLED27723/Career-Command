@@ -283,7 +283,7 @@ export default function DashboardPage() {
                   : "employers researched"}
               </p>
               <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
-                Dossiers ready before you apply →
+                Dossiers ready before you apply&nbsp;→
               </p>
             </div>
           </Tile>
@@ -347,8 +347,8 @@ export default function DashboardPage() {
               </p>
               <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
                 {exampleCount > 0
-                  ? `${examplesDetailed} fully detailed →`
-                  : "Write up your first story →"}
+                  ? `${examplesDetailed} fully detailed →`
+                  : "Write up your first story →"}
               </p>
             </div>
           </Tile>
@@ -360,7 +360,9 @@ export default function DashboardPage() {
           >
             <div className="p-5">
               <p className="font-mono text-xs text-accent">
-                06 · Certifications
+                {/* Phones use the tab bar's short label so the tile title fits one line. */}
+                <span className="md:hidden">06 · Certificates</span>
+                <span className="max-md:hidden">06 · Certifications</span>
               </p>
               <p className="mt-3 font-mono text-2xl font-semibold tabular-nums">
                 {certCount}
@@ -383,8 +385,8 @@ export default function DashboardPage() {
               </p>
               <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
                 {skillsGrowing > 0
-                  ? `${skillsGrowing} in the growth pipeline →`
-                  : "Map your growth targets →"}
+                  ? `${skillsGrowing} in the growth pipeline →`
+                  : "Map your growth targets →"}
               </p>
             </div>
           </Tile>
@@ -401,8 +403,8 @@ export default function DashboardPage() {
               </p>
               <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
                 {coursesDone > 0
-                  ? `${coursesDone} completed →`
-                  : "Queue your next course →"}
+                  ? `${coursesDone} completed →`
+                  : "Queue your next course →"}
               </p>
             </div>
           </Tile>

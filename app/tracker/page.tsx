@@ -429,7 +429,7 @@ export default function TrackerPage() {
                 <th className="border-r border-edge px-3 py-2 font-medium">
                   Role
                 </th>
-                <th className="w-28 border-r border-edge px-3 py-2 font-medium">
+                <th className="w-32 border-r border-edge px-3 py-2 font-medium">
                   Track
                 </th>
                 <HeaderCell
@@ -676,7 +676,12 @@ function Row({
           onChange={(e) =>
             commit({ appliedDate: e.target.value || undefined })
           }
-          className="w-full bg-transparent px-3 py-2 font-mono text-xs text-ink-muted outline-none focus:bg-raised"
+          // An empty date would print the browser's "dd/mm/yyyy" mask; hide it
+          // until the cell is focused (the calendar icon still invites a pick).
+          className={`w-full bg-transparent px-3 py-2 font-mono text-xs outline-none focus:bg-raised focus:text-ink-muted ${
+            app.appliedDate ? "text-ink-muted" : "text-transparent"
+          }`}
+          aria-label="Applied date"
         />
       </td>
       <td className="border-r border-edge">

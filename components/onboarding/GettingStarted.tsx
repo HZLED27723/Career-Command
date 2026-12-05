@@ -24,16 +24,16 @@ export function GettingStarted({
   hasDocument: boolean;
   hasApplication: boolean;
 }) {
-  const { tracks, setTracks } = useTracks();
+  const { tracks, ready, chosen: pickedTracks, setTracks } = useTracks();
   const [dismissed, setDismissed] = useState<boolean | null>(null);
-  const [pickedTracks, setPickedTracks] = useState(false);
 
   useEffect(() => {
     void metaRepo.get(DISMISS_KEY).then((v) => setDismissed(v === "1"));
   }, []);
 
-  // Don't flash the panel before we know whether it was dismissed.
-  if (dismissed !== false) return null;
+  // Don't flash the panel before we know whether it was dismissed, or show
+  // step 1 as "not yet" before the saved track choice has been read.
+  if (dismissed !== false || !ready) return null;
   if (pickedTracks && hasDocument && hasApplication) return null;
 
   const dismiss = () => {
@@ -42,10 +42,12 @@ export function GettingStarted({
   };
 
   const toggleTrack = (t: RoleTrack) => {
+    // Until a choice is saved, every track is on by default but shown as
+    // unticked (step 1 says "not yet"), so the first tap picks just that one.
+    if (!pickedTracks) return void setTracks([t]);
     const next = tracks.includes(t)
       ? tracks.filter((x) => x !== t)
       : [...tracks, t];
-    setPickedTracks(true);
     void setTracks(next);
   };
 
@@ -58,8 +60,8 @@ export function GettingStarted({
       aria-labelledby="getting-started-heading"
       className="mb-6 rounded-lg border border-edge-strong bg-surface p-5"
     >
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h3 id="getting-started-heading" className="text-sm font-semibold">
             Getting started
           </h3>
@@ -69,7 +71,7 @@ export function GettingStarted({
         </div>
         <button
           onClick={dismiss}
-          className="rounded-sm border border-edge-strong px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-accent hover:text-ink"
+          className="shrink-0 rounded-sm border border-edge-strong px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-accent hover:text-ink"
         >
           Dismiss
         </button>
@@ -83,7 +85,7 @@ export function GettingStarted({
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {ALL_TRACKS.map((t) => {
-              const on = tracks.includes(t.value);
+              const on = pickedTracks && tracks.includes(t.value);
               return (
                 <button
                   key={t.value}

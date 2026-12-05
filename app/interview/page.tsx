@@ -422,13 +422,15 @@ function QuestionRow({
       onClick={onSelect}
       aria-expanded={expandable ? selected : undefined}
       aria-current={!expandable && selected ? "true" : undefined}
-      className={`flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
+      className={`relative flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
         selected ? "bg-raised" : "hover:bg-panel"
       }`}
     >
+      {/* Selection marker sits in the padding, so unselected rows don't
+          carry an empty 14px gap before the question. */}
       <span
         aria-hidden
-        className={`h-4 w-0.5 shrink-0 rounded-full transition-colors ${
+        className={`absolute top-1/2 left-1.5 h-4 w-0.5 -translate-y-1/2 rounded-full transition-colors ${
           selected ? "bg-accent" : "bg-transparent"
         }`}
       />

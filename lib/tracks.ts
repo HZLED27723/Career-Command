@@ -63,12 +63,16 @@ export const saveTracks = (tracks: RoleTrack[]): Promise<void> =>
 export function useTracks() {
   const [tracks, setTracks] = useState<RoleTrack[]>(EVERY);
   const [ready, setReady] = useState(false);
+  // True once a choice has been saved on this device, so Getting started
+  // remembers step 1 across reloads instead of only within one visit.
+  const [chosen, setChosen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    void readTracks().then((t) => {
+    void metaRepo.get(KEY).then((raw) => {
       if (!cancelled) {
-        setTracks(t);
+        setTracks(parse(raw));
+        setChosen(raw != null);
         setReady(true);
       }
     });
@@ -79,8 +83,9 @@ export function useTracks() {
 
   const update = async (next: RoleTrack[]) => {
     setTracks(next.length ? next : EVERY);
+    setChosen(true);
     await saveTracks(next);
   };
 
-  return { tracks, ready, setTracks: update };
+  return { tracks, ready, chosen, setTracks: update };
 }
