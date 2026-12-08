@@ -21,8 +21,8 @@ export const BRAND = {
 } as const;
 
 // Geometry: centre (50,50), aperture ±48°, outer r=33.5, inner r=14.5.
-const OUTER_ARC = "M72.416 25.105A33.5 33.5 0 1 0 72.416 74.895";
-const INNER_ARC = "M59.702 39.224A14.5 14.5 0 1 0 59.702 60.776";
+export const OUTER_ARC = "M72.416 25.105A33.5 33.5 0 1 0 72.416 74.895";
+export const INNER_ARC = "M59.702 39.224A14.5 14.5 0 1 0 59.702 60.776";
 
 /** The mark on its own. Minimum size 16px (§01). */
 export function Mark({

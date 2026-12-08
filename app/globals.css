@@ -384,3 +384,60 @@ button:not(:disabled):active,
     height: auto !important;
   }
 }
+
+/*
+ * Start-up splash (§7.55, components/auth/Splash.tsx): the mark's two arcs
+ * draw in, the wordmark rises, and the progress line moves with the real
+ * stages — never to 100%; the app replaces the splash when it's ready.
+ */
+@keyframes splash-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes splash-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes splash-bar-signin {
+  from {
+    width: 0;
+  }
+  to {
+    width: 22%;
+  }
+}
+@keyframes splash-bar-load {
+  from {
+    width: 22%;
+  }
+  to {
+    width: 88%;
+  }
+}
+.splash-arc {
+  stroke-dasharray: 100;
+  animation: splash-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.splash-arc-inner {
+  animation-delay: 0.25s;
+}
+.splash-rise {
+  animation: splash-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
+.splash-bar-signin {
+  animation: splash-bar-signin 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
+}
+/* Eases towards the end over ~10 s: a long sync still looks like progress. */
+.splash-bar-load {
+  animation: splash-bar-load 10s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}

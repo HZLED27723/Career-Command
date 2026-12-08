@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { reconcileOnLogin, startAutoSync } from "@/lib/sync";
 import { LoginScreen } from "./LoginScreen";
 import { NewPasswordScreen } from "./NewPasswordScreen";
+import { Splash } from "./Splash";
 
 type Phase = "init" | "anon" | "syncing" | "error" | "ready";
 
@@ -84,9 +85,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (recovering)
     return <NewPasswordScreen onDone={() => setRecovering(false)} />;
-  if (phase === "init") return <Splash label="Loading…" />;
+  // Same element in both branches, so the splash stays mounted from sign-in
+  // to data: the logo draws once and the progress line carries on.
+  if (phase === "init") return <Splash stage="signing-in" />;
   if (phase === "anon" || !session) return <LoginScreen />;
-  if (phase === "syncing") return <Splash label="Loading your data…" />;
+  if (phase === "syncing") return <Splash stage="loading" />;
   if (phase === "error")
     return (
       <SyncErrorScreen
@@ -96,19 +99,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       />
     );
   return <>{children}</>;
-}
-
-function Splash({ label }: { label: string }) {
-  return (
-    <div className="grid min-h-dvh place-items-center bg-bg">
-      <div className="flex flex-col items-center gap-3">
-        <span className="size-6 animate-spin rounded-full border-2 border-edge border-t-accent" />
-        <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
-          {label}
-        </p>
-      </div>
-    </div>
-  );
 }
 
 function SyncErrorScreen({
