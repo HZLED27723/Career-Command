@@ -10,13 +10,12 @@ import {
 } from "@/lib/sync";
 
 /**
- * Sidebar-footer account row: signed-in email, real sync state, sign out.
- * Renders nothing when cloud sync isn't configured (local-only mode).
- *
- * The label reflects what actually happened to the data — it is never a
- * restatement of "you are logged in".
+ * The signed-in account and the real state of its data: email, sync state
+ * (with its words, dot and tone), and the save-first sign-out (§7.31). Shared
+ * by the phone's account sheet (AccountControl) and the desktop sidebar's
+ * footer (AccountFooter, §7.57). `email` is null in local-only mode.
  */
-export function AccountControl() {
+export function useAccount() {
   const [email, setEmail] = useState<string | null>(null);
   const [sync, setSync] = useState<SyncInfo>({
     state: "idle",
@@ -46,8 +45,6 @@ export function AccountControl() {
     };
   }, []);
 
-  if (!supabase || !email) return null;
-
   /**
    * Save anything outstanding, then sign out and clear this device's copy
    * (§7.31). If something couldn't be saved, ask before leaving it here.
@@ -62,8 +59,42 @@ export function AccountControl() {
     }
   };
 
-  const { dot, label, tone } = describe(sync, now);
-  const needsAction = sync.state === "error" || sync.state === "blocked";
+  return {
+    email: supabase ? email : null,
+    sync,
+    ...describe(sync, now),
+    needsAction: sync.state === "error" || sync.state === "blocked",
+    signOut,
+    signingOut,
+    unsavedWarning,
+    dismissUnsavedWarning: () => setUnsavedWarning(false),
+    retry: () => void retrySync(),
+  };
+}
+
+/**
+ * The phone account sheet's row: signed-in email, real sync state, sign out.
+ * Renders nothing when cloud sync isn't configured (local-only mode).
+ *
+ * The label reflects what actually happened to the data — it is never a
+ * restatement of "you are logged in".
+ */
+export function AccountControl() {
+  const {
+    email,
+    sync,
+    dot,
+    label,
+    tone,
+    needsAction,
+    signOut,
+    signingOut,
+    unsavedWarning,
+    dismissUnsavedWarning,
+  } = useAccount();
+  const setUnsavedWarning = (v: false) => v === false && dismissUnsavedWarning();
+
+  if (!email) return null;
 
   return (
     <div

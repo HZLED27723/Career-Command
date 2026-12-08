@@ -7,9 +7,7 @@ import { warmVaultCovers } from "@/lib/vaultWarmup";
 import { warmIssuerLogos } from "@/lib/logoCache";
 import { Badge } from "@/components/ui/Badge";
 import { LogoTile, Wordmark } from "@/components/brand/Logo";
-import { BackupControl } from "@/components/layout/BackupControl";
-import { AccountControl } from "@/components/auth/AccountControl";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { AccountFooter } from "@/components/layout/AccountFooter";
 import { NAV_ITEMS, routeIndex } from "./navItems";
 
 /**
@@ -191,13 +189,10 @@ export function Sidebar() {
         </div>
       </nav>
 
-      <div className="space-y-2 border-t border-edge p-3">
-        <AccountControl />
-        <BackupControl />
-        <ThemeToggle />
-        <p className="px-1 font-mono text-[10px] uppercase tracking-widest text-ink-faint">
-          v0.1
-        </p>
+      {/* Your data's state and your account (§7.57); the theme switch is in
+          the top bar. */}
+      <div className="border-t border-edge p-3">
+        <AccountFooter />
       </div>
     </aside>
   );

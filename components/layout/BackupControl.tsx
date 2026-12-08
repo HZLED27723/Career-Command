@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   buildBackup,
   exportBackup,
@@ -34,7 +34,24 @@ function relativeTime(iso: string | null): string {
 const shortDate = (iso?: string) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "unknown date";
 
-export function BackupControl() {
+/** What a custom trigger (the sidebar's account menu, §7.57) gets to work with. */
+export interface BackupTrigger {
+  /** Open the Data & backup panel. */
+  open: () => void;
+  /** Export a backup straight away (the panel opens to show the result). */
+  exportNow: () => void;
+  /** No backup in the last 7 days. */
+  isStale: boolean;
+  /** "12 d ago", "never" … */
+  lastLabel: string;
+  busy: boolean;
+}
+
+/**
+ * The Data & backup panel (export, restore, delete everything) and the button
+ * that opens it. `trigger` replaces that button with your own.
+ */
+export function BackupControl({ trigger }: { trigger?: (b: BackupTrigger) => ReactNode } = {}) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -190,6 +207,19 @@ export function BackupControl() {
 
   return (
     <>
+      {trigger ? (
+        trigger({
+          open: () => setOpen(true),
+          // Opens the panel too, so the result ("Backed up …") is seen.
+          exportNow: () => {
+            setOpen(true);
+            void doExport();
+          },
+          isStale,
+          lastLabel: relativeTime(lastBackup),
+          busy,
+        })
+      ) : (
       <button
         onClick={() => setOpen(true)}
         className={`flex w-full items-center gap-2 rounded-sm px-1 py-1 text-left font-mono text-[10px] uppercase tracking-widest transition-colors hover:text-accent max-md:min-h-11 ${
@@ -209,6 +239,7 @@ export function BackupControl() {
         </span>
         <span>Data &amp; backup</span>
       </button>
+      )}
 
       {open && (
         <div
