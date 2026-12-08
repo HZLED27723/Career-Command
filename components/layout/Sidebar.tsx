@@ -177,7 +177,7 @@ export function Sidebar() {
           className="mt-1 flex cursor-not-allowed items-center gap-3 rounded-sm px-3 py-2 text-sm text-ink-faint"
           title="A shareable page of selected work — not built yet"
         >
-          <span className="font-mono text-[10px]">10</span>
+          <span className="font-mono text-[10px]">11</span>
           <span>Portfolio</span>
           <span className="ml-auto">
             <Badge tone="faint">Soon</Badge>

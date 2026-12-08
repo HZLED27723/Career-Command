@@ -63,8 +63,23 @@ export default function DashboardPage() {
       [e.situation, e.task, e.action, e.result].every((v) => v?.trim()),
     ).length ?? 0;
 
-  const total = apps?.length ?? 0;
+  /**
+   * Postings saved on the Watchlist (§7.48) are drafts you haven't started,
+   * often months from opening, so they stay out of the application counts
+   * and get their own word in the caption (§7.50). The Tracker tile below
+   * still lists every status, the same as the Tracker page.
+   */
+  const watching = apps?.filter((a) => a.watching && a.status === "draft").length ?? 0;
+  const pipeline = apps?.filter((a) => !(a.watching && a.status === "draft"));
+  const total = pipeline?.length ?? 0;
   const byStatus = Object.fromEntries(
+    STATUS_ORDER.map((s) => [
+      s.status,
+      pipeline?.filter((a) => a.status === s.status).length ?? 0,
+    ]),
+  ) as Record<ApplicationStatus, number>;
+  /** Every status, watched postings included — for the Tracker tile. */
+  const trackerByStatus = Object.fromEntries(
     STATUS_ORDER.map((s) => [
       s.status,
       apps?.filter((a) => a.status === s.status).length ?? 0,
@@ -79,6 +94,7 @@ export default function DashboardPage() {
     open > 0 && `${open} open`,
     offers > 0 && `${offers} offer${offers > 1 ? "s" : ""}`,
     byStatus["rejected"] > 0 && `${byStatus["rejected"]} rejected`,
+    watching > 0 && `${watching} watching`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -105,7 +121,9 @@ export default function DashboardPage() {
           ? `${active} application${active > 1 ? "s" : ""} in flight — keep the momentum going.`
           : total > 0
             ? "Quiet pipeline. Good time to line up the next one."
-            : "Let's line up your first opportunity.";
+            : watching > 0
+              ? `${watching} posting${watching > 1 ? "s" : ""} on your watchlist. You'll get a reminder when each one opens.`
+              : "Let's line up your first opportunity.";
 
   return (
     // The dot grid and Mint glow that used to live here are now the shared
@@ -304,7 +322,7 @@ export default function DashboardPage() {
                     <span className={`size-1.5 rounded-full ${s.dot}`} />
                     <span className="text-ink-muted">{s.label}</span>
                     <span className="ml-auto font-mono tabular-nums text-ink">
-                      {byStatus[s.status]}
+                      {trackerByStatus[s.status]}
                     </span>
                   </div>
                 ))}
@@ -420,7 +438,7 @@ export default function DashboardPage() {
               columns (desktop) or two (phones). */}
           <Tile className="col-span-6 max-md:col-span-2">
             <div className="flex items-center gap-3 px-5 py-3.5 opacity-60">
-              <p className="font-mono text-xs whitespace-nowrap text-ink-faint">10 · Portfolio</p>
+              <p className="font-mono text-xs whitespace-nowrap text-ink-faint">11 · Portfolio</p>
               <p className="text-sm font-semibold text-ink-muted max-md:hidden">
                 Public portfolio
               </p>

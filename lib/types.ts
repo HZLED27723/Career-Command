@@ -88,8 +88,60 @@ export interface Application {
    */
   season?: number;
 
+  /* ── Watchlist (§7.48) ───────────────────────────────────────────────
+     A posting saved before it opens is just a draft application with these
+     extras, so the Tracker, Dashboard and calendar reminders all see it with
+     no second record to keep in step. All optional and unindexed: no Dexie or
+     backup version bump, old rows untouched. */
+  /** True while the row is on the Watchlist (saved from a job board). */
+  watching?: boolean;
+  /**
+   * The employer's logo for the Watchlist tile, downscaled on upload
+   * (shrinkLogo, ≤160 px PNG). Rows of the same company share one (§7.50).
+   */
+  companyLogo?: Blob;
+  /**
+   * Disciplines the posting suits ("Mechanical", "Supply chain" …), chosen in
+   * the add form. Unset = read from the listing's words each time (§7.51);
+   * [] = you cleared them.
+   */
+  disciplines?: string[];
+  /**
+   * The opening and closing dates were carried forward a year from an
+   * earlier intake (§7.52) and haven't been confirmed against a real listing.
+   */
+  datesEstimated?: boolean;
+  /** The earlier intake this one was carried forward from (its id). */
+  followsId?: number;
+  /** ISO date applications open — may be months away. `deadline` is when they close. */
+  opensDate?: string;
+  /** Where the job is, as the listing words it ("Brisbane, Perth"). */
+  locations?: string;
+  /** Pay as the listing states it ("AUD 40–50 / hour"). Copied, never estimated. */
+  pay?: string;
+  /** When the role starts ("1 Nov 2027 – 30 Nov 2027"). */
+  startWindow?: string;
+  /** "Internship", "Graduate program", "Vacation work" … free text. */
+  jobType?: string;
+  /** Which degrees the listing hires from, as written. */
+  hiringFrom?: string;
+  /** "5–10 vacancies", as written. */
+  vacancies?: string;
+  /** Which board it came from ("Prosple"). Display only. */
+  source?: string;
+  /** The steps to get this one in, ticked off as they're done. */
+  checklist?: ChecklistItem[];
+
   createdAt: string;
   updatedAt: string;
+}
+
+/** One tick-off step on a watchlist item. */
+export interface ChecklistItem {
+  /** Stable within the application (a timestamp-based string). */
+  id: string;
+  text: string;
+  done: boolean;
 }
 
 /**

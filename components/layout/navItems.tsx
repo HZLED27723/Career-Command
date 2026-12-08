@@ -103,6 +103,14 @@ export const PracticeIcon = (p: IconProps) => (
   </Glyph>
 );
 
+/** A bookmark with a tick: postings kept for later. */
+export const WatchlistIcon = (p: IconProps) => (
+  <Glyph {...p}>
+    <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4-6.5 4v-16a1 1 0 0 1 1-1z" />
+    <path d="M9.5 10l2 2 3.5-3.5" />
+  </Glyph>
+);
+
 export const PortfolioIcon = (p: IconProps) => (
   <Glyph {...p}>
     <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
@@ -129,6 +137,7 @@ export const NAV_ITEMS = [
   { href: "/skills", label: "Skills", code: "07", Icon: SkillsIcon },
   { href: "/courses", label: "Courses", code: "08", Icon: CoursesIcon },
   { href: "/practice", label: "Practice", code: "09", Icon: PracticeIcon },
+  { href: "/watchlist", label: "Watchlist", code: "10", Icon: WatchlistIcon },
 ] as const satisfies readonly {
   href: string;
   label: string;

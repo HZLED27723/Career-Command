@@ -12,6 +12,7 @@ import type { Application, Course } from "./types";
  */
 
 export type ActionKind =
+  | "opens"
   | "deadline"
   | "interview"
   | "follow-up"
@@ -145,10 +146,26 @@ export function collectActions(
     );
 
     if (!LIVE_STATUSES.has(a.status)) continue;
+    // A saved posting that hasn't opened yet (§7.48). Only while still a
+    // draft: once it's applied for, "applications open" is moot. Past opening
+    // dates are skipped so an open role doesn't show as overdue to open.
+    if (a.status === "draft" && a.watching) {
+      const opens = parseLocalDate(a.opensDate);
+      if (opens && daysUntil(opens, now) >= 0)
+        push(
+          "opens",
+          `app-${a.id}-opens`,
+          a.datesEstimated ? "Applications open (estimated)" : "Applications open",
+          label,
+          "/watchlist",
+          a.opensDate,
+          a.nextAction,
+        );
+    }
     push(
       "deadline",
       `app-${a.id}-deadline`,
-      a.status === "draft" ? "Applications close" : "Deadline",
+      a.status === "draft" ? (a.datesEstimated ? "Applications close (estimated)" : "Applications close") : "Deadline",
       label,
       "/tracker",
       a.deadline,

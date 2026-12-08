@@ -13,6 +13,7 @@ import { CalendarExportButton } from "@/components/calendar/AddToCalendar";
  */
 
 const KIND_META: Record<ActionKind, { label: string; dot: string }> = {
+  opens: { label: "Opens", dot: "bg-accent" },
   deadline: { label: "Deadline", dot: "bg-danger" },
   interview: { label: "Interview", dot: "bg-warn" },
   "follow-up": { label: "Follow up", dot: "bg-info" },

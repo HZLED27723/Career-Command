@@ -15,6 +15,7 @@ import { ListRow, ListSection } from "@/components/ui/PhoneList";
  */
 
 const KIND_DOT: Record<ActionKind, string> = {
+  opens: "bg-accent",
   deadline: "bg-danger",
   interview: "bg-warn",
   "follow-up": "bg-info",

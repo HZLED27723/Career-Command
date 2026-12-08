@@ -70,6 +70,11 @@ const TITLES: Record<string, TitleEntry> = {
     blurb: "A little every day, kept honest by a calendar",
     ownHeading: true,
   },
+  "/watchlist": {
+    title: "Watchlist",
+    blurb: "Postings you're keeping an eye on, opening soon or not",
+    ownHeading: true,
+  },
 };
 
 export const titleFor = (pathname: string): TitleEntry =>
