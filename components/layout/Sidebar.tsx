@@ -96,6 +96,10 @@ export function Sidebar() {
     // the jump.
     const ro = new ResizeObserver(measure);
     ro.observe(nav);
+    // Rows grow and shrink with the window (they share the column's height),
+    // so watch the highlighted row too.
+    const row = linkRefs.current[shownIdx];
+    if (row) ro.observe(row);
     return () => ro.disconnect();
   }, [shownIdx]);
 
@@ -120,7 +124,9 @@ export function Sidebar() {
         ref={navRef}
         aria-label="Sections"
         onKeyDown={onNavKeyDown}
-        className="relative flex flex-1 flex-col gap-1 p-2"
+        // Rows share the column's height evenly (up to a cap) instead of
+        // bunching at the top over a tall empty gap; short windows scroll.
+        className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2"
       >
         {indicator && (
           <span
@@ -153,7 +159,7 @@ export function Sidebar() {
                 window.clearTimeout(settle.current);
                 setPending(null);
               }}
-              className={`relative flex items-center gap-3 rounded-sm px-3 py-2 text-sm transition-colors duration-200 ${
+              className={`relative flex max-h-16 min-h-9 flex-1 items-center gap-3 rounded-sm px-3 text-sm transition-colors duration-200 ${
                 // The sliding highlight (with its Mint edge) marks the focused
                 // tab, so its outline would only flicker along behind it.
                 active
@@ -174,7 +180,7 @@ export function Sidebar() {
         })}
 
         <div
-          className="mt-1 flex cursor-not-allowed items-center gap-3 rounded-sm px-3 py-2 text-sm text-ink-faint"
+          className="flex max-h-16 min-h-9 flex-1 cursor-not-allowed items-center gap-3 rounded-sm px-3 text-sm text-ink-faint"
           title="A shareable page of selected work — not built yet"
         >
           <span className="font-mono text-[10px]">11</span>
