@@ -107,7 +107,7 @@ export function VaultCovers() {
   }, []);
 
   return (
-    <div className="relative my-4 h-32 shrink-0">
+    <div className="relative my-4 h-32 shrink-0 lg:my-2">
       {(docs ?? []).map((doc, i) => (
         <Paper key={doc.slot} doc={doc} position={FAN[i]} />
       ))}

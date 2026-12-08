@@ -43,16 +43,16 @@ export function PracticeTileBody() {
   const label = <p className="font-mono text-xs text-accent">09 · Practice</p>;
 
   if (!today || goals === undefined || sessions === undefined) {
-    return <div className="p-5">{label}</div>;
+    return <div className="flex h-full flex-col p-5 lg:p-4">{label}</div>;
   }
 
   if (goals.length === 0) {
     return (
-      <div className="p-5">
+      <div className="flex h-full flex-col p-5 lg:p-4">
         {label}
-        <p className="mt-3 font-mono text-2xl font-semibold tabular-nums">0</p>
+        <p className="mt-3 font-mono text-2xl font-semibold tabular-nums lg:mt-1.5 lg:leading-7">0</p>
         <p className="mt-0.5 text-[11px] text-ink-muted">daily goals set</p>
-        <p className="mt-2 truncate text-[11px] text-ink-faint max-md:whitespace-normal">
+        <p className="mt-2 truncate text-[11px] text-ink-faint max-md:whitespace-normal lg:mt-auto lg:pt-1">
           {"Set a daily goal →"}
         </p>
       </div>
@@ -75,14 +75,14 @@ export function PracticeTileBody() {
   });
 
   return (
-    <div className="p-5">
+    <div className="flex h-full flex-col p-5 lg:p-4">
       {label}
-      <p className="mt-3 font-mono text-2xl font-semibold tabular-nums">{streak}</p>
+      <p className="mt-3 font-mono text-2xl font-semibold tabular-nums lg:mt-1.5 lg:leading-7">{streak}</p>
       <p className="mt-0.5 text-[11px] text-ink-muted">
         {streak === 1 ? "day streak" : "days in a row"}
       </p>
       <div
-        className="mt-3 grid grid-cols-7 gap-1"
+        className="mt-3 grid grid-cols-7 gap-1 lg:mt-2"
         role="img"
         aria-label={`This week: ${week
           .filter((d) => !d.future && d.due)
@@ -106,7 +106,7 @@ export function PracticeTileBody() {
           />
         ))}
       </div>
-      <p className="mt-2 truncate text-[11px] text-ink-faint max-md:whitespace-normal">
+      <p className="mt-2 truncate text-[11px] text-ink-faint max-md:whitespace-normal lg:mt-auto lg:pt-1">
         {target > 0
           ? `${fmtMinutes(done)} of ${fmtMinutes(target)} today →`
           : "Nothing due today →"}

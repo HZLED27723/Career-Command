@@ -128,13 +128,15 @@ export default function DashboardPage() {
   return (
     // The dot grid and Mint glow that used to live here are now the shared
     // PageBackdrop in the layout, behind every page.
-    <div className="relative min-h-full">
+    // Desktop (§7.54): the whole dashboard fits one screen — header, what
+    // needs doing, then a tile grid that takes whatever height is left.
+    <div className="relative min-h-full lg:h-full">
 
-      <div className="relative mx-auto max-w-6xl p-6 max-md:px-5 max-md:pt-5">
+      <div className="relative mx-auto max-w-6xl p-6 max-md:px-5 max-md:pt-5 lg:flex lg:h-full lg:flex-col lg:pt-5 lg:pb-4">
         {/* ── Header ──────────────────────────────────────────────── */}
-        <div className="mb-8 flex items-end justify-between gap-4 max-md:hidden">
+        <div className="mb-8 flex items-end justify-between gap-4 max-md:hidden lg:mb-4">
           <div>
-            <p className="mb-1.5 bg-[linear-gradient(100deg,var(--color-accent)_30%,var(--color-accent-strong)_50%,var(--color-accent)_70%)] bg-clip-text font-mono text-[10px] uppercase tracking-[0.25em] text-transparent">
+            <p className="mb-1.5 bg-[linear-gradient(100deg,var(--color-accent)_30%,var(--color-accent-strong)_50%,var(--color-accent)_70%)] bg-clip-text font-mono text-[10px] uppercase tracking-[0.25em] text-transparent lg:hidden">
               <TodayLabel />
             </p>
             <h2 className="text-[26px] font-semibold tracking-tight">
@@ -146,6 +148,10 @@ export default function DashboardPage() {
               decorative status text that told the user nothing about their
               own work, and stopped being true once sync landed. */}
           <div className="text-right max-sm:hidden">
+            {/* Desktop: the date sits over the clock, keeping the header short. */}
+            <p className="mb-1 hidden bg-[linear-gradient(100deg,var(--color-accent)_30%,var(--color-accent-strong)_50%,var(--color-accent)_70%)] bg-clip-text font-mono text-[10px] uppercase tracking-[0.25em] text-transparent lg:block">
+              <TodayLabel />
+            </p>
             <Clock />
           </div>
         </div>
@@ -175,10 +181,13 @@ export default function DashboardPage() {
         <div className="max-md:hidden">
           <NextActions actions={actions} hasAnyRecords={everApplied} />
         </div>
-        <div className="max-md:mt-5">
+        <div className="max-md:mt-5 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
 
         {/* ── Bento grid ──────────────────────────────────────────── */}
-        <div className="grid grid-cols-6 gap-3 max-md:grid-cols-2">
+        {/* Desktop: the same three columns, with the four tile rows sharing
+            the height left over (never under 7.5rem — a very short window
+            scrolls), then the Portfolio strip. */}
+        <div className="grid grid-cols-6 gap-3 max-md:grid-cols-2 lg:min-h-0 lg:flex-1 lg:grid-rows-[repeat(4,minmax(7.5rem,1fr))_auto]">
           {/* The Vault. Still the tallest tile, but no longer four columns
               wide — what's due comes first now, and the vault is where you go
               once you know which application you're working on. */}
@@ -206,7 +215,7 @@ export default function DashboardPage() {
               </svg>
             </div>
 
-            <div className="flex h-full flex-col p-5 max-md:hidden">
+            <div className="flex h-full flex-col p-5 max-md:hidden lg:p-4 lg:[container-type:size]">
               <div className="flex items-center justify-between">
                 <p className="font-mono text-xs text-accent">01 · Vault</p>
                 {/* Only claim a count when documents have actually been saved. */}
@@ -223,11 +232,11 @@ export default function DashboardPage() {
               <h3 className="mt-auto text-base font-semibold">
                 Document Vault
               </h3>
-              <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-muted">
+              <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-muted lg:[@container(max-height:20rem)]:hidden">
                 Résumé, cover letter and technical CV — stored in one place and
                 ready to grab the moment an application is due.
               </p>
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-ink-faint transition-colors group-hover:text-accent">
+              <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-ink-faint transition-colors group-hover:text-accent lg:mt-2">
                 Open vault →
               </p>
             </div>
@@ -235,15 +244,15 @@ export default function DashboardPage() {
 
           {/* Applications counter */}
           <Tile href="/tracker" className="col-span-2 max-md:hidden">
-            <div className="p-5">
+            <div className="flex h-full flex-col p-5 lg:p-4">
               <p className="font-mono text-[10px] uppercase tracking-widest text-ink-faint">
                 Applications
                 {season && season.years.length > 1 && ` · ${season.current}`}
               </p>
-              <p className="mt-2 font-mono text-4xl font-semibold tabular-nums text-ink">
+              <p className="mt-2 font-mono text-4xl font-semibold tabular-nums text-ink lg:mt-1 lg:text-3xl">
                 {total}
               </p>
-              <div className="mt-3 flex h-1 overflow-hidden rounded-full bg-panel">
+              <div className="mt-3 flex h-1 shrink-0 overflow-hidden rounded-full bg-panel lg:mt-auto">
                 {STATUS_ORDER.filter((s) => byStatus[s.status] > 0).map(
                   (s, i) => (
                     <div
@@ -269,17 +278,17 @@ export default function DashboardPage() {
 
           {/* Interviews / offers */}
           <Tile href="/tracker" className="col-span-2 max-md:hidden">
-            <div className="p-5">
+            <div className="flex h-full flex-col p-5 lg:p-4">
               <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-ink-faint">
                 {interviews > 0 && (
                   <span className="size-1.5 animate-pulse-soft rounded-full bg-warn" />
                 )}
                 Interviews scheduled
               </p>
-              <p className="mt-2 font-mono text-4xl font-semibold tabular-nums text-accent-strong">
+              <p className="mt-2 font-mono text-4xl font-semibold tabular-nums text-accent-strong lg:mt-1 lg:text-3xl">
                 {interviews}
               </p>
-              <p className="mt-3 truncate text-[11px] max-md:whitespace-normal text-ink-muted">
+              <p className="mt-3 truncate text-[11px] max-md:whitespace-normal text-ink-muted lg:mt-auto lg:pt-1">
                 {offers > 0
                   ? `🎉 ${offers} offer${offers > 1 ? "s" : ""} on the table`
                   : interviews > 0
@@ -291,9 +300,9 @@ export default function DashboardPage() {
 
           {/* Company intelligence */}
           <Tile href="/companies" className="col-span-2 max-md:col-span-1">
-            <div className="p-5">
+            <div className="flex h-full flex-col p-5 lg:p-4">
               <p className="font-mono text-xs text-accent">02 · Companies</p>
-              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums">
+              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums lg:mt-1.5 lg:leading-7">
                 {companyCount}
               </p>
               <p className="mt-0.5 text-[11px] text-ink-muted">
@@ -301,7 +310,7 @@ export default function DashboardPage() {
                   ? "employer researched"
                   : "employers researched"}
               </p>
-              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
+              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint lg:mt-auto lg:pt-1">
                 Dossiers ready before you apply&nbsp;→
               </p>
             </div>
@@ -309,11 +318,11 @@ export default function DashboardPage() {
 
           {/* Pipeline breakdown */}
           <Tile href="/tracker" className="col-span-2 max-md:col-span-1">
-            <div className="p-5">
+            <div className="flex h-full flex-col p-5 lg:p-4">
               <div className="flex items-center justify-between">
                 <p className="font-mono text-xs text-accent">03 · Tracker</p>
               </div>
-              <div className="mt-3 space-y-1.5">
+              <div className="mt-3 space-y-1.5 lg:mt-auto lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-1 lg:space-y-0 lg:pt-2">
                 {STATUS_ORDER.map((s) => (
                   <div
                     key={s.status}
@@ -332,16 +341,16 @@ export default function DashboardPage() {
 
           {/* Question bank progress */}
           <Tile href="/interview" className="col-span-2 max-md:col-span-1">
-            <div className="p-5">
+            <div className="flex h-full flex-col p-5 lg:p-4">
               <p className="font-mono text-xs text-accent">04 · Interview</p>
-              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums">
+              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums lg:mt-1.5 lg:leading-7">
                 {answered}
                 <span className="text-ink-faint">/{questionCount}</span>
               </p>
               <p className="mt-0.5 text-[11px] text-ink-muted">
                 answers drafted
               </p>
-              <div className="mt-3 h-1 overflow-hidden rounded-full bg-panel">
+              <div className="mt-3 h-1 shrink-0 overflow-hidden rounded-full bg-panel lg:mt-auto">
                 <div
                   className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out"
                   style={{
@@ -356,15 +365,15 @@ export default function DashboardPage() {
 
           {/* Examples — the evidence bank */}
           <Tile href="/examples" className="col-span-2 max-md:col-span-1">
-            <div className="p-5">
+            <div className="flex h-full flex-col p-5 lg:p-4">
               <p className="font-mono text-xs text-accent">05 · Examples</p>
-              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums">
+              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums lg:mt-1.5 lg:leading-7">
                 {exampleCount}
               </p>
               <p className="mt-0.5 text-[11px] text-ink-muted">
                 {exampleCount === 1 ? "story written" : "stories written"}
               </p>
-              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
+              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint lg:mt-auto lg:pt-1">
                 {exampleCount > 0
                   ? `${examplesDetailed} fully detailed →`
                   : "Write up your first story →"}
@@ -377,13 +386,13 @@ export default function DashboardPage() {
             href="/certifications"
             className="col-span-2 max-md:col-span-1"
           >
-            <div className="p-5">
+            <div className="flex h-full flex-col p-5 lg:p-4">
               <p className="font-mono text-xs text-accent">
                 {/* Phones use the tab bar's short label so the tile title fits one line. */}
                 <span className="md:hidden">06 · Certificates</span>
                 <span className="max-md:hidden">06 · Certifications</span>
               </p>
-              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums">
+              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums lg:mt-1.5 lg:leading-7">
                 {certCount}
               </p>
               <p className="mt-0.5 text-[11px] text-ink-muted">
@@ -394,15 +403,15 @@ export default function DashboardPage() {
 
           {/* Skills — toolkit + growth pipeline */}
           <Tile href="/skills" className="col-span-2 max-md:col-span-1">
-            <div className="p-5">
+            <div className="flex h-full flex-col p-5 lg:p-4">
               <p className="font-mono text-xs text-accent">07 · Skills</p>
-              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums">
+              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums lg:mt-1.5 lg:leading-7">
                 {skillsHave}
               </p>
               <p className="mt-0.5 text-[11px] text-ink-muted">
                 {skillsHave === 1 ? "skill in the toolkit" : "skills in the toolkit"}
               </p>
-              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
+              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint lg:mt-auto lg:pt-1">
                 {skillsGrowing > 0
                   ? `${skillsGrowing} in the growth pipeline →`
                   : "Map your growth targets →"}
@@ -412,15 +421,15 @@ export default function DashboardPage() {
 
           {/* Courses — the learning queue */}
           <Tile href="/courses" className="col-span-2 max-md:col-span-1">
-            <div className="p-5">
+            <div className="flex h-full flex-col p-5 lg:p-4">
               <p className="font-mono text-xs text-accent">08 · Courses</p>
-              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums">
+              <p className="mt-3 font-mono text-2xl font-semibold tabular-nums lg:mt-1.5 lg:leading-7">
                 {coursesQueued}
               </p>
               <p className="mt-0.5 text-[11px] text-ink-muted">
                 {coursesQueued === 1 ? "course to complete" : "courses to complete"}
               </p>
-              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint">
+              <p className="mt-2 truncate text-[11px] max-md:whitespace-normal text-ink-faint lg:mt-auto lg:pt-1">
                 {coursesDone > 0
                   ? `${coursesDone} completed →`
                   : "Queue your next course →"}
@@ -436,8 +445,8 @@ export default function DashboardPage() {
           {/* Portfolio — locked. With Practice the grid has nine section
               tiles, so Portfolio is a slim full-width strip: no hole at three
               columns (desktop) or two (phones). */}
-          <Tile className="col-span-6 max-md:col-span-2">
-            <div className="flex items-center gap-3 px-5 py-3.5 opacity-60">
+          <Tile className="col-span-6 max-md:col-span-2 lg:[@media(max-height:959px)]:hidden">
+            <div className="flex items-center gap-3 px-5 py-3.5 opacity-60 lg:py-2.5">
               <p className="font-mono text-xs whitespace-nowrap text-ink-faint">11 · Portfolio</p>
               <p className="text-sm font-semibold text-ink-muted max-md:hidden">
                 Public portfolio

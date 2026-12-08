@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { describeWhen, type ActionKind, type NextAction } from "@/lib/actions";
 import { CalendarExportButton } from "@/components/calendar/AddToCalendar";
@@ -11,6 +12,9 @@ import { CalendarExportButton } from "@/components/calendar/AddToCalendar";
  * colour, and every row links to the record it came from — the point is to get
  * from "something is due" to the thing itself in one click.
  */
+
+/** Rows shown before "Show N more". */
+const VISIBLE = 3;
 
 const KIND_META: Record<ActionKind, { label: string; dot: string }> = {
   opens: { label: "Opens", dot: "bg-accent" },
@@ -30,6 +34,10 @@ export function NextActions({
   // Anything more than a fortnight out isn't "next" — it's just a date.
   const soon = actions.filter((a) => a.daysAway <= 14);
   const later = actions.length - soon.length;
+  // The dashboard fits one screen (§7.54): the first three, the rest on request.
+  const [all, setAll] = useState(false);
+  const shown = all ? soon : soon.slice(0, VISIBLE);
+  const hidden = soon.length - shown.length;
 
   // Nothing due: say nothing (owner's call — an empty box at the top of the
   // dashboard was noise). It reappears as soon as something falls due.
@@ -65,7 +73,7 @@ export function NextActions({
   return (
     <section
       aria-labelledby="next-actions-heading"
-      className="mb-6 rounded-lg border border-edge-strong bg-surface p-5"
+      className="mb-6 rounded-lg border border-edge-strong bg-surface p-5 lg:mb-4 lg:p-4"
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h3
@@ -84,7 +92,7 @@ export function NextActions({
       </div>
 
       <ul className="space-y-1.5">
-        {soon.map((a) => {
+        {shown.map((a) => {
           const meta = KIND_META[a.kind];
           const when = describeWhen(a);
           const isOverdue = a.daysAway < 0;
@@ -92,7 +100,7 @@ export function NextActions({
             <li key={a.id}>
               <Link
                 href={a.href}
-                className={`flex items-start gap-3 rounded-sm border px-3 py-2.5 transition-colors max-md:min-h-11 ${
+                className={`flex items-start gap-3 rounded-sm border px-3 py-2.5 transition-colors max-md:min-h-11 lg:py-2 ${
                   isOverdue
                     ? "border-danger/40 bg-danger/5 hover:border-danger"
                     : "border-edge bg-panel hover:border-accent-dim hover:bg-raised"
@@ -131,6 +139,14 @@ export function NextActions({
           );
         })}
       </ul>
+      {hidden > 0 && (
+        <button
+          onClick={() => setAll(true)}
+          className="mt-2 text-xs text-accent hover:text-accent-strong"
+        >
+          Show {hidden} more
+        </button>
+      )}
     </section>
   );
 }
