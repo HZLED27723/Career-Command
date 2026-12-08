@@ -93,10 +93,10 @@ export function TopBar({ collapsed = true }: { collapsed?: boolean }) {
     // Padded clear of the notch / status bar: the installed app uses a
     // translucent status bar (appleWebApp in layout.tsx), so without this the
     // title sat under the clock.
-    <header className="flex shrink-0 items-center justify-between border-b border-edge bg-surface pt-[env(safe-area-inset-top)] pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))]">
+    <header data-app-chrome className="flex shrink-0 items-center justify-between border-b border-edge bg-surface pt-[env(safe-area-inset-top)] pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))]">
       <div className="flex h-14 items-center gap-3 max-md:h-12 max-md:gap-2.5">
         {/* The sidebar carries the logo on desktop; phones have no sidebar. */}
-        <LogoTile className="size-7 md:hidden" />
+        <LogoTile className="size-7 md:hidden" home />
         <h1
           className={`text-sm font-semibold tracking-tight transition-opacity duration-200 max-md:text-base ${
             collapsed ? "" : "max-md:opacity-0"

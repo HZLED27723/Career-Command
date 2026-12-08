@@ -26,6 +26,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   /** Set when the user arrives via a password-reset email. */
   const [recovering, setRecovering] = useState(false);
+  /**
+   * The data is in and the app is rendered, but the splash is still on top,
+   * finishing and fading away over it (§7.56). Only after a load: entering
+   * from the error screen or sign-in form goes straight in.
+   */
+  const [fading, setFading] = useState(false);
+  const endFade = useCallback(() => setFading(false), []);
 
   // Track the auth session.
   useEffect(() => {
@@ -55,6 +62,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         await reconcileOnLogin(session.user.id);
         if (cancelled) return;
         startAutoSync(session.user.id);
+        setFading(true);
         setPhase("ready");
       } catch (e) {
         if (cancelled) return;
@@ -85,11 +93,21 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (recovering)
     return <NewPasswordScreen onDone={() => setRecovering(false)} />;
-  // Same element in both branches, so the splash stays mounted from sign-in
-  // to data: the logo draws once and the progress line carries on.
-  if (phase === "init") return <Splash stage="signing-in" />;
+  // One tree from sign-in to the app: the splash keeps its place (second
+  // child), so the logo draws once and the line carries on; the app mounts
+  // underneath (first child) when the data is in, and stays mounted when the
+  // splash has faded and leaves.
+  if (phase === "init" || phase === "syncing" || (phase === "ready" && fading))
+    return (
+      <>
+        {phase === "ready" ? children : null}
+        <Splash
+          stage={phase === "init" ? "signing-in" : phase === "syncing" ? "loading" : "ready"}
+          onGone={endFade}
+        />
+      </>
+    );
   if (phase === "anon" || !session) return <LoginScreen />;
-  if (phase === "syncing") return <Splash stage="loading" />;
   if (phase === "error")
     return (
       <SyncErrorScreen

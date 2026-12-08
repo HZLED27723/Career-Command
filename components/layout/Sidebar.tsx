@@ -114,9 +114,9 @@ export function Sidebar() {
 
   return (
     // Phones get the bottom tab bar instead (TabBar, §7.35).
-    <aside className="flex w-52 shrink-0 flex-col border-r border-edge bg-surface max-md:hidden">
+    <aside data-app-chrome className="flex w-52 shrink-0 flex-col border-r border-edge bg-surface max-md:hidden">
       <div className="flex h-14 items-center gap-2.5 border-b border-edge px-4">
-        <LogoTile className="size-8" />
+        <LogoTile className="size-8" home />
         <Wordmark className="text-[15px]" />
       </div>
 

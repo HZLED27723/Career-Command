@@ -56,9 +56,11 @@ export function Mark({
  * 22.37% of the tile. On light surfaces the tile stays dark — Mint has no
  * contrast on paper without it (§02).
  */
-export function LogoTile({ className }: { className?: string }) {
+export function LogoTile({ className, home }: { className?: string; home?: boolean }) {
   return (
     <span
+      // `home`: where the start-up splash's logo lands (§7.56).
+      data-brand-home={home ? "" : undefined}
       className={`grid shrink-0 place-items-center ${className ?? ""}`}
       style={{
         background: `linear-gradient(135deg, ${BRAND.pineFrom}, ${BRAND.pineTo})`,

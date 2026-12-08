@@ -48,6 +48,7 @@ export function TabBar() {
   return (
     <>
       <nav
+        data-app-chrome
         aria-label="Sections"
         // Solid, not frosted: on the owner's iPhone the blur smeared a dark
         // band along the bottom edge. Pinned below the page by the iPhone
